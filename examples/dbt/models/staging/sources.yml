@@ -1,0 +1,28 @@
+version: 2
+
+sources:
+  - name: orders_db
+    tables:
+      - name: usp_get_order_lines
+        identifier: usp_GetOrderLines
+        description: "SSRS object dbo.usp_GetOrderLines"
+  - name: sales_dw
+    tables:
+      - name: carriers
+        identifier: Carriers
+        description: "SSRS object dbo.Carriers"
+      - name: customers
+        identifier: Customers
+        description: "SSRS object dbo.Customers"
+      - name: orders
+        identifier: Orders
+        description: "SSRS object dbo.Orders"
+      - name: regions
+        identifier: Regions
+        description: "SSRS object ref.Regions"
+      - name: shipments
+        identifier: Shipments
+        description: "SSRS object dbo.Shipments"
+      - name: usp_customer_profile
+        identifier: usp_CustomerProfile
+        description: "SSRS object reporting.usp_CustomerProfile"

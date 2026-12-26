@@ -1,0 +1,40 @@
+version: 2
+
+models:
+  - name: stg_customer_orders__ds_customers
+    description: "SSRS CustomerOrders dataset dsCustomers"
+    columns:
+      - name: CustomerID
+        tests: [unique, not_null]
+      - name: CustomerName
+      - name: Region
+      - name: OrderCount
+  - name: stg_customer_orders__ds_regions
+    description: "SSRS CustomerOrders dataset dsRegions"
+    columns:
+      - name: RegionCode
+      - name: RegionName
+  - name: stg_customer_profile__ds_profile
+    description: "SSRS CustomerProfile dataset dsProfile"
+    columns:
+      - name: CustomerName
+      - name: LifetimeValue
+      - name: FirstOrderDate
+  - name: stg_line_shipments__ds_shipments
+    description: "SSRS LineShipments dataset dsShipments"
+    columns:
+      - name: ShipmentID
+        tests: [unique, not_null]
+      - name: ShippedOn
+      - name: CarrierName
+      - name: IsReturn
+  - name: stg_order_lines__ds_order_lines
+    description: "SSRS OrderLines dataset dsOrderLines"
+    columns:
+      - name: OrderID
+        tests: [unique, not_null]
+      - name: LineNumber
+      - name: ProductName
+      - name: Quantity
+      - name: UnitPrice
+      - name: LineTotal

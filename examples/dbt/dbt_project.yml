@@ -1,0 +1,18 @@
+name: ssrs_dbt
+version: 1.0.0
+config-version: 2
+profile: ssrs_dbt
+
+model-paths: ["models"]
+
+vars:
+  include_returns: null  # SSRS report parameter
+  line_number: null  # SSRS report parameter
+  order_id: null  # SSRS report parameter
+  region: null  # SSRS report parameter
+  start_date: null  # SSRS report parameter
+
+models:
+  ssrs_dbt:
+    staging:
+      +materialized: view
