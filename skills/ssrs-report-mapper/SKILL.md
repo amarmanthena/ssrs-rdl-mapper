@@ -29,6 +29,7 @@ the XML by hand.
    | `--root CustomerOrders` | start the hierarchy at one report (repeatable) instead of every top-level report |
    | `--format json` | print one format to stdout instead of writing files (also md, mermaid, svg, html) |
    | `--diagram reports` | leave datasets out of the Mermaid diagram when there are many |
+   | `--link "Label=URL"` | add a link to the HTML map's header (repeatable) |
    | `--strict` | exit with code 1 if any error is found (for CI) |
 
 3. **Read the result.** Start with `summary` and `issues` in the JSON, then the `hierarchy`. For a single

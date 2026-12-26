@@ -2,12 +2,19 @@
 
 [![ci](https://github.com/amarmanthena/ssrs-rdl-mapper/actions/workflows/ci.yml/badge.svg)](https://github.com/amarmanthena/ssrs-rdl-mapper/actions/workflows/ci.yml)
 [![live demo](https://img.shields.io/badge/report%20map-live%20demo-2e7d32)](https://amarmanthena.github.io/ssrs-rdl-mapper/)
+[![performance demo](https://img.shields.io/badge/performance-live%20demo-2e7d32)](https://amarmanthena.github.io/ssrs-rdl-mapper/perf/)
 [![release](https://img.shields.io/github/v/release/amarmanthena/ssrs-rdl-mapper)](https://github.com/amarmanthena/ssrs-rdl-mapper/releases)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 A Claude Agent Skill that reads SSRS report files and maps each main report to its subreports, datasets and
 queries, including exactly which parent field or parameter feeds each subreport parameter and where that value
-ends up in the child's SQL.
+ends up in the child's SQL. Two more skills build on that map:
+
+| Skill | What it does | See it |
+|---|---|---|
+| [`ssrs-report-mapper`](skills/ssrs-report-mapper/SKILL.md) | maps reports, subreports, datasets, queries and parameter flow, and flags broken wiring | [live map](https://amarmanthena.github.io/ssrs-rdl-mapper/) |
+| [`ssrs-to-bi`](skills/ssrs-to-bi/SKILL.md) | turns the map into a conversion plan and starter files for Power BI (semantic model and paginated), Tableau and Looker | [`examples/conversion`](examples/conversion) |
+| [`ssrs-perf-trace`](skills/ssrs-perf-trace/SKILL.md) | shows where each report's time goes, per dataset, subreport and rendering format, from the ExecutionLog3 view | [performance demo](https://amarmanthena.github.io/ssrs-rdl-mapper/perf/) |
 
 ```mermaid
 flowchart LR
@@ -97,6 +104,7 @@ Copy the skill folder into your skills directory:
 ```bash
 cp -r skills/ssrs-report-mapper ~/.claude/skills/
 cp -r skills/ssrs-to-bi ~/.claude/skills/
+cp -r skills/ssrs-perf-trace ~/.claude/skills/
 ```
 
 Then ask Claude things like "map the reports in ./reports", "what does the OrderLines subreport get from its
@@ -111,6 +119,7 @@ It also works on its own as a command-line tool:
 | `--root NAME` | start the hierarchy at one report (repeatable) |
 | `--format json\|md\|mermaid\|svg\|html` | print one format to stdout |
 | `--title TEXT` | set the heading of the HTML map |
+| `--link LABEL=URL` | add a link to the HTML map's header (repeatable) |
 | `--diagram reports` | leave datasets out of the diagram |
 | `--strict` | exit 1 on any error, for a CI gate on a reports repo |
 
@@ -130,6 +139,38 @@ The converter classifies each report and dataset (for example fact, dimension, p
 
 See `examples/conversion/` for the generated example output. Layout recreation and any custom code embedded in the original reports remain manual steps: the generated files capture the data model, fields, joins and parameters, but visuals must be rebuilt in the target tool.
 
+## Trace report performance
+
+The `ssrs-perf-trace` skill shows where each report spends its time, the way Datadog or New Relic shows a
+request trace. It reads rows exported from the report server's `ExecutionLog3` view and uses the report map to
+tie each dataset run to the report or subreport it belongs to.
+
+```bash
+python skills/ssrs-perf-trace/scripts/perf_trace.py examples/perf/execution-log.csv \
+  --map examples/output/report-map.json --out perf/
+```
+
+[![Trace waterfall of the slowest CustomerOrders execution: the OrderLines subreport runs 88 times and takes most of the 8 seconds, LineShipments never runs](examples/perf/output/perf-trace.svg)](https://amarmanthena.github.io/ssrs-rdl-mapper/perf/)
+
+**[Open the performance demo](https://amarmanthena.github.io/ssrs-rdl-mapper/perf/)** to click through 107
+invented executions. For each report you get p50, p95 and p99, the split between time before execution, data
+retrieval, processing and rendering, a duration chart, and tables for datasets, subreports and rendering
+formats. Click any execution for its waterfall. The sample log is built to show the usual problems, and the
+tracer finds them:
+
+- `srOrderLines` runs the OrderLines subreport once per customer row, 21 times per execution on average, and
+  those runs take 86% of data retrieval time.
+- `srShipments` never runs, and the report map explains why: it doesn't pass the required `IncludeReturns`
+  parameter.
+- PDF rendering is p95 1.57 s against 227 ms for the web viewer.
+- The first request each morning waits about 3 s before SSRS starts on it.
+
+ExecutionLog3 records how long each part took, not when it started, so the waterfall is rebuilt in the order
+SSRS runs a report. See [`SKILL.md`](skills/ssrs-perf-trace/SKILL.md) for the export query and the
+[output reference](skills/ssrs-perf-trace/reference/output-schema.md) for every field. The log in
+`examples/perf` is invented and comes from
+[`make_sample_log.py`](examples/perf/make_sample_log.py).
+
 ## Test it
 
 Python 3.11 or newer, standard library only.
@@ -138,10 +179,12 @@ Python 3.11 or newer, standard library only.
 python -m unittest discover -s tests -v
 ```
 
-35 tests cover every schema version, parameters, embedded and shared sources, text and procedure datasets,
+58 tests cover every schema version, parameters, embedded and shared sources, text and procedure datasets,
 calculated fields, shared datasets, subreport and drillthrough mapping, aggregate scopes, recursion, cycles,
 broken files, the layout and escaping of the visual map, and a check that the example output in the repo
-matches what the script produces.
+matches what the script produces. For the performance traces they also cover the documented `AdditionalInfo`
+shapes, subreport attribution, the phase split, session and shared dataset rows, escaping, and a sample log
+that regenerates byte for byte.
 
 ## Design choices
 
@@ -162,6 +205,8 @@ matches what the script produces.
 - Table lists for text queries come from pattern matching, not a SQL parser, so CTE names can appear and
   dynamic SQL can hide tables. Expression-built queries are flagged.
 - Stored procedure bodies are not in RDL files, so the map stops at the procedure name.
+- ExecutionLog3 has durations, not start times inside a request, so performance waterfalls are rebuilt, and
+  a subreport without datasets can't be timed apart from processing.
 - Subreports are matched by file name. Reports with the same name in different folders are flagged.
 - The sample reports are trimmed to the parts the mapper reads and are not meant to open in Report Builder.
 
@@ -177,8 +222,13 @@ skills/ssrs-to-bi/
   scripts/convert.py          conversion plan and Power BI, Tableau and Looker starters
   reference/mapping.md        how SSRS concepts map to each target
   reference/expressions.md    translating SSRS expressions
+skills/ssrs-perf-trace/
+  SKILL.md                    instructions Claude follows
+  scripts/perf_trace.py       ExecutionLog3 reader, trace builder and renderers (JSON, Markdown, SVG, HTML)
+  reference/output-schema.md  every output field and finding
 examples/reports/             invented sample reports, shared dataset and data source
 examples/output/              the map those samples produce
+examples/perf/                an invented ExecutionLog3 export for the samples, and its traces
 tests/                        unittest suite
 .github/workflows/            CI on Python 3.11 and 3.13, and the Pages build of the live demo
 ```

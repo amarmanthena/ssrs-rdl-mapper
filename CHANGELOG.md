@@ -9,6 +9,16 @@ All notable changes to this project are written down here. The format follows
 
 - `ssrs-to-bi` skill: converts a report map into a conversion plan and starter artefacts for Power BI (TMDL model, report spec and paginated compatibility checklist), Tableau (`.tds` data sources and workbook spec) and Looker (LookML model and views), with example output under `examples/conversion/`.
 - Tests for the conversion skill (40 in total).
+- `ssrs-perf-trace` skill: reads ExecutionLog3 exports and, with the report map, shows where each report's time
+  goes, in the style of an APM trace. A waterfall per execution splits time before execution, data retrieval
+  per dataset, shared dataset and subreport, processing and rendering. Per report it gives p50, p95 and p99,
+  phase shares, dataset and subreport costs, rendering by format, and findings such as subreports that run once
+  per row or never run.
+- An invented ExecutionLog3 export for the sample reports (`examples/perf`), its traces, and a performance page
+  on the live demo at `/perf/`.
+- Tests for the performance skill (57 in total).
+- `--link LABEL=URL` option for the HTML report map, so the live map links to the performance page.
+- A table of the three skills at the top of the README.
 
 ## [1.1.0] - 2026-12-26
 

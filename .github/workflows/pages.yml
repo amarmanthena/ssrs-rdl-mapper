@@ -25,9 +25,15 @@ jobs:
       - name: Map the sample reports into an interactive page
         run: |
           python skills/ssrs-report-mapper/scripts/rdl_map.py examples/reports --out site \
-            --format html --title "SSRS report map: sample reports"
+            --format html --title "SSRS report map: sample reports" --link "Performance traces=perf/"
           mv site/report-map.html site/index.html
           python skills/ssrs-report-mapper/scripts/rdl_map.py examples/reports --out site --format svg
+      - name: Trace the sample execution log into a performance page
+        run: |
+          python skills/ssrs-perf-trace/scripts/perf_trace.py examples/perf/execution-log.csv \
+            --map examples/output/report-map.json --out site/perf --map-url ../ \
+            --title "SSRS performance traces: sample reports"
+          mv site/perf/perf-trace.html site/perf/index.html
       - uses: actions/configure-pages@v6
         with:
           enablement: true

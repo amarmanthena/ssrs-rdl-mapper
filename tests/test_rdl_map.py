@@ -401,5 +401,16 @@ class VisualMap(unittest.TestCase):
         self.assertIn("<title>Demo &amp; map</title>", run.stdout)
 
 
+    def test_cli_header_links(self):
+        run = subprocess.run([sys.executable, "-I", str(SCRIPT), str(EXAMPLES), "--format", "html",
+                              "--link", "Performance traces=perf/", "--link", 'x"<y=a"b'],
+                             capture_output=True, text=True, check=True)
+        self.assertIn('<a href="perf/">Performance traces</a>', run.stdout)
+        self.assertIn('<a href="a&quot;b">x&quot;&lt;y</a>', run.stdout)
+        bad = subprocess.run([sys.executable, "-I", str(SCRIPT), str(EXAMPLES), "--link", "no-url"],
+                             capture_output=True, text=True)
+        self.assertNotEqual(bad.returncode, 0)
+
+
 if __name__ == "__main__":
     unittest.main()
