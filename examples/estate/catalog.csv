@@ -1,0 +1,13 @@
+Path,Name,Type,Hidden,CreationDate,ModifiedDate
+/Sales/CustomerOrders,CustomerOrders,2,False,2019-03-04 10:12:00,2026-11-20 16:45:00
+/Sales/OrderLines,OrderLines,2,True,2019-03-04 10:14:00,2026-06-02 09:30:00
+/Sales/LineShipments,LineShipments,2,True,2021-02-10 14:02:00,2021-02-10 14:02:00
+/Sales/CustomerProfile,CustomerProfile,2,False,2020-05-11 11:20:00,2025-09-30 08:05:00
+/Shared/ReportFooter,ReportFooter,2,True,2018-01-15 09:00:00,2018-01-15 09:00:00
+/Sales/CustomerOrders - Copy,CustomerOrders - Copy,2,False,2023-08-21 15:40:00,2023-08-21 15:40:00
+/Sales/RegionSummary_2019,RegionSummary_2019,2,False,2019-01-07 13:10:00,2019-02-14 17:55:00
+/Finance/QuarterlyRebates,QuarterlyRebates,2,False,2020-10-01 09:45:00,2024-03-29 12:00:00
+/Sales/Archive/OrderAging_old,OrderAging_old,2,False,2017-06-12 10:00:00,2018-11-30 16:20:00
+/Shared Datasets/RegionList,RegionList,8,False,2018-01-15 09:05:00,2022-04-04 10:10:00
+/Shared Datasets/ActiveProducts,ActiveProducts,8,False,2019-09-09 09:09:00,2019-09-09 09:09:00
+/Data Sources/SalesDW,SalesDW,5,False,2018-01-15 08:55:00,2024-01-08 07:30:00

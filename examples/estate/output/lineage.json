@@ -1,0 +1,1135 @@
+{
+ "summary": {
+  "tables": 7,
+  "procedures": 2,
+  "columns": 24,
+  "datasets": 5,
+  "datasets_complete": 5,
+  "datasets_unread": 0,
+  "unresolved": 0
+ },
+ "tables": {
+  "dbo.carriers": {
+   "name": "dbo.Carriers",
+   "kind": "table",
+   "reports": [
+    "LineShipments"
+   ],
+   "affected_through_subreports": [
+    "CustomerOrders",
+    "OrderLines"
+   ],
+   "datasets": [
+    "LineShipments.dsShipments"
+   ],
+   "columns": [
+    {
+     "name": "CarrierID",
+     "reads": [
+      {
+       "report": "LineShipments",
+       "dataset": "dsShipments",
+       "roles": [
+        "join"
+       ],
+       "fields": []
+      }
+     ]
+    },
+    {
+     "name": "CarrierName",
+     "reads": [
+      {
+       "report": "LineShipments",
+       "dataset": "dsShipments",
+       "roles": [
+        "select"
+       ],
+       "fields": [
+        "CarrierName"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "dbo.customers": {
+   "name": "dbo.Customers",
+   "kind": "table",
+   "reports": [
+    "CustomerOrders",
+    "CustomerProfile"
+   ],
+   "affected_through_subreports": [],
+   "datasets": [
+    "CustomerOrders.dsCustomers",
+    "CustomerProfile.dsProfile"
+   ],
+   "columns": [
+    {
+     "name": "CustomerID",
+     "reads": [
+      {
+       "report": "CustomerOrders",
+       "dataset": "dsCustomers",
+       "roles": [
+        "group",
+        "join",
+        "select"
+       ],
+       "fields": [
+        "CustomerID"
+       ]
+      },
+      {
+       "report": "CustomerProfile",
+       "dataset": "dsProfile",
+       "roles": [
+        "filter",
+        "join"
+       ],
+       "fields": []
+      }
+     ]
+    },
+    {
+     "name": "CustomerName",
+     "reads": [
+      {
+       "report": "CustomerOrders",
+       "dataset": "dsCustomers",
+       "roles": [
+        "group",
+        "select"
+       ],
+       "fields": [
+        "CustomerName"
+       ]
+      },
+      {
+       "report": "CustomerProfile",
+       "dataset": "dsProfile",
+       "roles": [
+        "group",
+        "select"
+       ],
+       "fields": [
+        "CustomerName"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Region",
+     "reads": [
+      {
+       "report": "CustomerOrders",
+       "dataset": "dsCustomers",
+       "roles": [
+        "filter",
+        "group",
+        "select"
+       ],
+       "fields": [
+        "Region"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "dbo.orderlines": {
+   "name": "dbo.OrderLines",
+   "kind": "table",
+   "reports": [
+    "CustomerProfile",
+    "OrderLines"
+   ],
+   "affected_through_subreports": [
+    "CustomerOrders"
+   ],
+   "datasets": [
+    "CustomerProfile.dsProfile",
+    "OrderLines.dsOrderLines"
+   ],
+   "columns": [
+    {
+     "name": "LineNumber",
+     "reads": [
+      {
+       "report": "OrderLines",
+       "dataset": "dsOrderLines",
+       "roles": [
+        "order",
+        "select"
+       ],
+       "fields": [
+        "LineNumber"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "OrderID",
+     "reads": [
+      {
+       "report": "CustomerProfile",
+       "dataset": "dsProfile",
+       "roles": [
+        "join"
+       ],
+       "fields": []
+      },
+      {
+       "report": "OrderLines",
+       "dataset": "dsOrderLines",
+       "roles": [
+        "join",
+        "order",
+        "select"
+       ],
+       "fields": [
+        "OrderID"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "ProductID",
+     "reads": [
+      {
+       "report": "OrderLines",
+       "dataset": "dsOrderLines",
+       "roles": [
+        "join"
+       ],
+       "fields": []
+      }
+     ]
+    },
+    {
+     "name": "Quantity",
+     "reads": [
+      {
+       "report": "CustomerProfile",
+       "dataset": "dsProfile",
+       "roles": [
+        "select"
+       ],
+       "fields": [
+        "LifetimeValue"
+       ]
+      },
+      {
+       "report": "OrderLines",
+       "dataset": "dsOrderLines",
+       "roles": [
+        "select"
+       ],
+       "fields": [
+        "LineTotal",
+        "Quantity"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "UnitPrice",
+     "reads": [
+      {
+       "report": "CustomerProfile",
+       "dataset": "dsProfile",
+       "roles": [
+        "select"
+       ],
+       "fields": [
+        "LifetimeValue"
+       ]
+      },
+      {
+       "report": "OrderLines",
+       "dataset": "dsOrderLines",
+       "roles": [
+        "select"
+       ],
+       "fields": [
+        "LineTotal",
+        "UnitPrice"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "dbo.orders": {
+   "name": "dbo.Orders",
+   "kind": "table",
+   "reports": [
+    "CustomerOrders",
+    "CustomerProfile",
+    "OrderLines"
+   ],
+   "affected_through_subreports": [],
+   "datasets": [
+    "CustomerOrders.dsCustomers",
+    "CustomerProfile.dsProfile",
+    "OrderLines.dsOrderLines"
+   ],
+   "columns": [
+    {
+     "name": "CustomerID",
+     "reads": [
+      {
+       "report": "CustomerOrders",
+       "dataset": "dsCustomers",
+       "roles": [
+        "join"
+       ],
+       "fields": []
+      },
+      {
+       "report": "CustomerProfile",
+       "dataset": "dsProfile",
+       "roles": [
+        "join"
+       ],
+       "fields": []
+      },
+      {
+       "report": "OrderLines",
+       "dataset": "dsOrderLines",
+       "roles": [
+        "filter"
+       ],
+       "fields": []
+      }
+     ]
+    },
+    {
+     "name": "OrderDate",
+     "reads": [
+      {
+       "report": "CustomerOrders",
+       "dataset": "dsCustomers",
+       "roles": [
+        "filter"
+       ],
+       "fields": []
+      },
+      {
+       "report": "CustomerProfile",
+       "dataset": "dsProfile",
+       "roles": [
+        "select"
+       ],
+       "fields": [
+        "FirstOrderDate"
+       ]
+      },
+      {
+       "report": "OrderLines",
+       "dataset": "dsOrderLines",
+       "roles": [
+        "filter"
+       ],
+       "fields": []
+      }
+     ]
+    },
+    {
+     "name": "OrderID",
+     "reads": [
+      {
+       "report": "CustomerOrders",
+       "dataset": "dsCustomers",
+       "roles": [
+        "select"
+       ],
+       "fields": [
+        "OrderCount"
+       ]
+      },
+      {
+       "report": "CustomerProfile",
+       "dataset": "dsProfile",
+       "roles": [
+        "join"
+       ],
+       "fields": []
+      },
+      {
+       "report": "OrderLines",
+       "dataset": "dsOrderLines",
+       "roles": [
+        "join"
+       ],
+       "fields": []
+      }
+     ]
+    }
+   ]
+  },
+  "dbo.products": {
+   "name": "dbo.Products",
+   "kind": "table",
+   "reports": [
+    "OrderLines"
+   ],
+   "affected_through_subreports": [
+    "CustomerOrders"
+   ],
+   "datasets": [
+    "OrderLines.dsOrderLines"
+   ],
+   "columns": [
+    {
+     "name": "ProductID",
+     "reads": [
+      {
+       "report": "OrderLines",
+       "dataset": "dsOrderLines",
+       "roles": [
+        "join"
+       ],
+       "fields": []
+      }
+     ]
+    },
+    {
+     "name": "ProductName",
+     "reads": [
+      {
+       "report": "OrderLines",
+       "dataset": "dsOrderLines",
+       "roles": [
+        "select"
+       ],
+       "fields": [
+        "ProductName"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "dbo.shipments": {
+   "name": "dbo.Shipments",
+   "kind": "table",
+   "reports": [
+    "LineShipments"
+   ],
+   "affected_through_subreports": [
+    "CustomerOrders",
+    "OrderLines"
+   ],
+   "datasets": [
+    "LineShipments.dsShipments"
+   ],
+   "columns": [
+    {
+     "name": "CarrierID",
+     "reads": [
+      {
+       "report": "LineShipments",
+       "dataset": "dsShipments",
+       "roles": [
+        "join"
+       ],
+       "fields": []
+      }
+     ]
+    },
+    {
+     "name": "IsReturn",
+     "reads": [
+      {
+       "report": "LineShipments",
+       "dataset": "dsShipments",
+       "roles": [
+        "filter",
+        "select"
+       ],
+       "fields": [
+        "IsReturn"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "LineNumber",
+     "reads": [
+      {
+       "report": "LineShipments",
+       "dataset": "dsShipments",
+       "roles": [
+        "filter"
+       ],
+       "fields": []
+      }
+     ]
+    },
+    {
+     "name": "OrderID",
+     "reads": [
+      {
+       "report": "LineShipments",
+       "dataset": "dsShipments",
+       "roles": [
+        "filter"
+       ],
+       "fields": []
+      }
+     ]
+    },
+    {
+     "name": "ShipmentID",
+     "reads": [
+      {
+       "report": "LineShipments",
+       "dataset": "dsShipments",
+       "roles": [
+        "select"
+       ],
+       "fields": [
+        "ShipmentID"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "ShippedOn",
+     "reads": [
+      {
+       "report": "LineShipments",
+       "dataset": "dsShipments",
+       "roles": [
+        "select"
+       ],
+       "fields": [
+        "ShippedOn"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "dbo.usp_getorderlines": {
+   "name": "dbo.usp_GetOrderLines",
+   "kind": "procedure",
+   "reports": [
+    "OrderLines"
+   ],
+   "affected_through_subreports": [
+    "CustomerOrders"
+   ],
+   "datasets": [
+    "OrderLines.dsOrderLines"
+   ],
+   "columns": []
+  },
+  "ref.regions": {
+   "name": "ref.Regions",
+   "kind": "table",
+   "reports": [
+    "CustomerOrders"
+   ],
+   "affected_through_subreports": [],
+   "datasets": [
+    "CustomerOrders.dsRegions"
+   ],
+   "columns": [
+    {
+     "name": "IsActive",
+     "reads": [
+      {
+       "report": "CustomerOrders",
+       "dataset": "dsRegions",
+       "roles": [
+        "filter"
+       ],
+       "fields": []
+      }
+     ]
+    },
+    {
+     "name": "RegionCode",
+     "reads": [
+      {
+       "report": "CustomerOrders",
+       "dataset": "dsRegions",
+       "roles": [
+        "select"
+       ],
+       "fields": [
+        "RegionCode"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "RegionName",
+     "reads": [
+      {
+       "report": "CustomerOrders",
+       "dataset": "dsRegions",
+       "roles": [
+        "select"
+       ],
+       "fields": [
+        "RegionName"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "reporting.usp_customerprofile": {
+   "name": "reporting.usp_CustomerProfile",
+   "kind": "procedure",
+   "reports": [
+    "CustomerProfile"
+   ],
+   "affected_through_subreports": [],
+   "datasets": [
+    "CustomerProfile.dsProfile"
+   ],
+   "columns": []
+  }
+ },
+ "datasets": [
+  {
+   "report": "CustomerOrders",
+   "dataset": "dsCustomers",
+   "source": "query",
+   "procedure": null,
+   "tables": [
+    "dbo.Customers",
+    "dbo.Orders"
+   ],
+   "columns": [
+    {
+     "table": "dbo.Customers",
+     "column": "CustomerID",
+     "roles": [
+      "group",
+      "join",
+      "select"
+     ]
+    },
+    {
+     "table": "dbo.Customers",
+     "column": "CustomerName",
+     "roles": [
+      "group",
+      "select"
+     ]
+    },
+    {
+     "table": "dbo.Customers",
+     "column": "Region",
+     "roles": [
+      "filter",
+      "group",
+      "select"
+     ]
+    },
+    {
+     "table": "dbo.Orders",
+     "column": "CustomerID",
+     "roles": [
+      "join"
+     ]
+    },
+    {
+     "table": "dbo.Orders",
+     "column": "OrderDate",
+     "roles": [
+      "filter"
+     ]
+    },
+    {
+     "table": "dbo.Orders",
+     "column": "OrderID",
+     "roles": [
+      "select"
+     ]
+    }
+   ],
+   "fields": {
+    "CustomerID": [
+     "dbo.Customers.CustomerID"
+    ],
+    "CustomerName": [
+     "dbo.Customers.CustomerName"
+    ],
+    "Region": [
+     "dbo.Customers.Region"
+    ],
+    "OrderCount": [
+     "dbo.Orders.OrderID"
+    ]
+   },
+   "unresolved": [],
+   "complete": true
+  },
+  {
+   "report": "CustomerOrders",
+   "dataset": "dsRegions",
+   "source": "shared dataset query",
+   "procedure": null,
+   "tables": [
+    "ref.Regions"
+   ],
+   "columns": [
+    {
+     "table": "ref.Regions",
+     "column": "IsActive",
+     "roles": [
+      "filter"
+     ]
+    },
+    {
+     "table": "ref.Regions",
+     "column": "RegionCode",
+     "roles": [
+      "select"
+     ]
+    },
+    {
+     "table": "ref.Regions",
+     "column": "RegionName",
+     "roles": [
+      "select"
+     ]
+    }
+   ],
+   "fields": {
+    "RegionCode": [
+     "ref.Regions.RegionCode"
+    ],
+    "RegionName": [
+     "ref.Regions.RegionName"
+    ]
+   },
+   "unresolved": [],
+   "complete": true
+  },
+  {
+   "report": "CustomerProfile",
+   "dataset": "dsProfile",
+   "source": "procedure reporting.usp_CustomerProfile, body from reporting.usp_CustomerProfile.sql",
+   "procedure": "reporting.usp_CustomerProfile",
+   "tables": [
+    "dbo.Customers",
+    "dbo.Orders",
+    "dbo.OrderLines"
+   ],
+   "columns": [
+    {
+     "table": "dbo.Customers",
+     "column": "CustomerID",
+     "roles": [
+      "filter",
+      "join"
+     ]
+    },
+    {
+     "table": "dbo.Customers",
+     "column": "CustomerName",
+     "roles": [
+      "group",
+      "select"
+     ]
+    },
+    {
+     "table": "dbo.OrderLines",
+     "column": "OrderID",
+     "roles": [
+      "join"
+     ]
+    },
+    {
+     "table": "dbo.OrderLines",
+     "column": "Quantity",
+     "roles": [
+      "select"
+     ]
+    },
+    {
+     "table": "dbo.OrderLines",
+     "column": "UnitPrice",
+     "roles": [
+      "select"
+     ]
+    },
+    {
+     "table": "dbo.Orders",
+     "column": "CustomerID",
+     "roles": [
+      "join"
+     ]
+    },
+    {
+     "table": "dbo.Orders",
+     "column": "OrderDate",
+     "roles": [
+      "select"
+     ]
+    },
+    {
+     "table": "dbo.Orders",
+     "column": "OrderID",
+     "roles": [
+      "join"
+     ]
+    }
+   ],
+   "fields": {
+    "CustomerName": [
+     "dbo.Customers.CustomerName"
+    ],
+    "LifetimeValue": [
+     "dbo.OrderLines.Quantity",
+     "dbo.OrderLines.UnitPrice"
+    ],
+    "FirstOrderDate": [
+     "dbo.Orders.OrderDate"
+    ]
+   },
+   "unresolved": [],
+   "complete": true
+  },
+  {
+   "report": "LineShipments",
+   "dataset": "dsShipments",
+   "source": "query",
+   "procedure": null,
+   "tables": [
+    "dbo.Shipments",
+    "dbo.Carriers"
+   ],
+   "columns": [
+    {
+     "table": "dbo.Carriers",
+     "column": "CarrierID",
+     "roles": [
+      "join"
+     ]
+    },
+    {
+     "table": "dbo.Carriers",
+     "column": "CarrierName",
+     "roles": [
+      "select"
+     ]
+    },
+    {
+     "table": "dbo.Shipments",
+     "column": "CarrierID",
+     "roles": [
+      "join"
+     ]
+    },
+    {
+     "table": "dbo.Shipments",
+     "column": "IsReturn",
+     "roles": [
+      "filter",
+      "select"
+     ]
+    },
+    {
+     "table": "dbo.Shipments",
+     "column": "LineNumber",
+     "roles": [
+      "filter"
+     ]
+    },
+    {
+     "table": "dbo.Shipments",
+     "column": "OrderID",
+     "roles": [
+      "filter"
+     ]
+    },
+    {
+     "table": "dbo.Shipments",
+     "column": "ShipmentID",
+     "roles": [
+      "select"
+     ]
+    },
+    {
+     "table": "dbo.Shipments",
+     "column": "ShippedOn",
+     "roles": [
+      "select"
+     ]
+    }
+   ],
+   "fields": {
+    "ShipmentID": [
+     "dbo.Shipments.ShipmentID"
+    ],
+    "ShippedOn": [
+     "dbo.Shipments.ShippedOn"
+    ],
+    "CarrierName": [
+     "dbo.Carriers.CarrierName"
+    ],
+    "IsReturn": [
+     "dbo.Shipments.IsReturn"
+    ]
+   },
+   "unresolved": [],
+   "complete": true
+  },
+  {
+   "report": "OrderLines",
+   "dataset": "dsOrderLines",
+   "source": "procedure dbo.usp_GetOrderLines, body from dbo.usp_GetOrderLines.sql",
+   "procedure": "dbo.usp_GetOrderLines",
+   "tables": [
+    "dbo.Orders",
+    "dbo.OrderLines",
+    "dbo.Products"
+   ],
+   "columns": [
+    {
+     "table": "dbo.OrderLines",
+     "column": "LineNumber",
+     "roles": [
+      "order",
+      "select"
+     ]
+    },
+    {
+     "table": "dbo.OrderLines",
+     "column": "OrderID",
+     "roles": [
+      "join",
+      "order",
+      "select"
+     ]
+    },
+    {
+     "table": "dbo.OrderLines",
+     "column": "ProductID",
+     "roles": [
+      "join"
+     ]
+    },
+    {
+     "table": "dbo.OrderLines",
+     "column": "Quantity",
+     "roles": [
+      "select"
+     ]
+    },
+    {
+     "table": "dbo.OrderLines",
+     "column": "UnitPrice",
+     "roles": [
+      "select"
+     ]
+    },
+    {
+     "table": "dbo.Orders",
+     "column": "CustomerID",
+     "roles": [
+      "filter"
+     ]
+    },
+    {
+     "table": "dbo.Orders",
+     "column": "OrderDate",
+     "roles": [
+      "filter"
+     ]
+    },
+    {
+     "table": "dbo.Orders",
+     "column": "OrderID",
+     "roles": [
+      "join"
+     ]
+    },
+    {
+     "table": "dbo.Products",
+     "column": "ProductID",
+     "roles": [
+      "join"
+     ]
+    },
+    {
+     "table": "dbo.Products",
+     "column": "ProductName",
+     "roles": [
+      "select"
+     ]
+    }
+   ],
+   "fields": {
+    "OrderID": [
+     "dbo.OrderLines.OrderID"
+    ],
+    "LineNumber": [
+     "dbo.OrderLines.LineNumber"
+    ],
+    "ProductName": [
+     "dbo.Products.ProductName"
+    ],
+    "Quantity": [
+     "dbo.OrderLines.Quantity"
+    ],
+    "UnitPrice": [
+     "dbo.OrderLines.UnitPrice"
+    ],
+    "LineTotal": [
+     "dbo.OrderLines.Quantity",
+     "dbo.OrderLines.UnitPrice"
+    ]
+   },
+   "unresolved": [],
+   "complete": true
+  }
+ ],
+ "reports": {
+  "CustomerOrders": {
+   "tables": [
+    "dbo.customers",
+    "dbo.orders",
+    "ref.regions"
+   ],
+   "items": [
+    {
+     "item": "txtCustomerName",
+     "expression": "=Fields!CustomerName.Value",
+     "dataset": "dsCustomers",
+     "fields": [
+      "CustomerName"
+     ],
+     "columns": [
+      "dbo.Customers.CustomerName"
+     ]
+    },
+    {
+     "item": "CustomerGroup",
+     "expression": "=Fields!CustomerID.Value",
+     "dataset": "dsCustomers",
+     "fields": [
+      "CustomerID"
+     ],
+     "columns": [
+      "dbo.Customers.CustomerID"
+     ]
+    },
+    {
+     "item": "txtCustomerName.CustomerID",
+     "expression": "=Fields!CustomerID.Value",
+     "dataset": "dsCustomers",
+     "fields": [
+      "CustomerID"
+     ],
+     "columns": [
+      "dbo.Customers.CustomerID"
+     ],
+     "passes_to": "CustomerProfile parameter CustomerID"
+    },
+    {
+     "item": "srOrderLines.CustomerID",
+     "expression": "=Fields!CustomerID.Value",
+     "dataset": "dsCustomers",
+     "fields": [
+      "CustomerID"
+     ],
+     "columns": [
+      "dbo.Customers.CustomerID"
+     ],
+     "passes_to": "OrderLines parameter CustomerID"
+    }
+   ],
+   "contained_in": [],
+   "through_subreports": [
+    "dbo.carriers",
+    "dbo.orderlines",
+    "dbo.products",
+    "dbo.shipments",
+    "dbo.usp_getorderlines"
+   ]
+  },
+  "CustomerProfile": {
+   "tables": [
+    "dbo.customers",
+    "dbo.orderlines",
+    "dbo.orders",
+    "reporting.usp_customerprofile"
+   ],
+   "items": [],
+   "contained_in": [],
+   "through_subreports": []
+  },
+  "LineShipments": {
+   "tables": [
+    "dbo.carriers",
+    "dbo.shipments"
+   ],
+   "items": [],
+   "contained_in": [
+    "CustomerOrders",
+    "OrderLines"
+   ],
+   "through_subreports": []
+  },
+  "OrderLines": {
+   "tables": [
+    "dbo.orderlines",
+    "dbo.orders",
+    "dbo.products",
+    "dbo.usp_getorderlines"
+   ],
+   "items": [
+    {
+     "item": "srShipments.OrderID",
+     "expression": "=Fields!OrderID.Value",
+     "dataset": "dsOrderLines",
+     "fields": [
+      "OrderID"
+     ],
+     "columns": [
+      "dbo.OrderLines.OrderID"
+     ],
+     "passes_to": "LineShipments parameter OrderID"
+    },
+    {
+     "item": "srShipments.LineNumber",
+     "expression": "=Fields!LineNumber.Value",
+     "dataset": "dsOrderLines",
+     "fields": [
+      "LineNumber"
+     ],
+     "columns": [
+      "dbo.OrderLines.LineNumber"
+     ],
+     "passes_to": "LineShipments parameter LineNumber"
+    }
+   ],
+   "contained_in": [
+    "CustomerOrders"
+   ],
+   "through_subreports": [
+    "dbo.carriers",
+    "dbo.shipments"
+   ]
+  },
+  "ReportFooter": {
+   "tables": [],
+   "items": [],
+   "contained_in": [
+    "CustomerOrders"
+   ],
+   "through_subreports": []
+  }
+ },
+ "unresolved": []
+}

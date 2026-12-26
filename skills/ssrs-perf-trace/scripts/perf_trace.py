@@ -1169,7 +1169,8 @@ def _report_section(name: str, rid: str, st: dict, exs: list[dict], insights: li
             + table(["Started", "Format", "Request", "Duration", "Split", "Status"], ex_rows) + "</section>")
 
 
-def render_html(result: dict, title: str = "SSRS performance traces", map_url: str | None = None) -> str:
+def render_html(result: dict, title: str = "SSRS performance traces", map_url: str | None = None,
+                links: list[tuple[str, str]] | None = None) -> str:
     s = result["summary"]
     exs_by_report = defaultdict(list)
     for e in result["executions"]:
@@ -1214,6 +1215,7 @@ def render_html(result: dict, title: str = "SSRS performance traces", map_url: s
     stat_html = "".join(f'<span class="stat{" err" if label == "failed" and n else ""}"><b>{n}</b> '
                         f'{_h(label if label == "failed" or n == 1 else label + "s")}</span>' for label, n in stats)
     link = f' \u00b7 <a href="{_h(map_url)}">Report map</a>' if map_url else ""
+    link += "".join(f' \u00b7 <a href="{_h(url)}">{_h(label)}</a>' for label, url in (links or []))
     return (
         "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n"
         "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
@@ -1333,7 +1335,15 @@ def main(argv=None) -> int:
     ap.add_argument("--trace", help="execution id (e.g. e012) for the SVG waterfall; default is the slowest")
     ap.add_argument("--title", default="SSRS performance traces", help="heading of the HTML page")
     ap.add_argument("--map-url", help="link the HTML page to an interactive report map at this URL")
+    ap.add_argument("--link", action="append", default=[], metavar="LABEL=URL",
+                    help="add another link to the page header, e.g. 'Estate dashboard=../estate/' (repeatable)")
     args = ap.parse_args(argv)
+    links = []
+    for item in args.link:
+        label, sep, url = item.partition("=")
+        if not sep or not label.strip() or not url.strip():
+            ap.error(f"--link expects LABEL=URL, got {item!r}")
+        links.append((label.strip(), url.strip()))
     for p in args.logs + [x for x in (args.map, args.reports) if x]:
         if not p.exists():
             ap.error(f"{p} does not exist")
@@ -1346,7 +1356,7 @@ def main(argv=None) -> int:
         "json": ("perf-trace.json", lambda: render_json(result)),
         "md": ("perf-trace.md", lambda: render_markdown(result)),
         "svg": ("perf-trace.svg", lambda: render_svg(result, args.trace)),
-        "html": ("perf-trace.html", lambda: render_html(result, args.title, args.map_url)),
+        "html": ("perf-trace.html", lambda: render_html(result, args.title, args.map_url, links)),
     }
     chosen = list(outputs) if args.format == "all" else [args.format]
     if args.out:

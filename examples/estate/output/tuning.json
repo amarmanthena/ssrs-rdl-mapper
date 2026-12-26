@@ -1,0 +1,187 @@
+{
+ "summary": {
+  "datasets": 5,
+  "with_timings": 4,
+  "warnings": 3,
+  "infos": 3,
+  "procedure_bodies": 2,
+  "perf": true
+ },
+ "datasets": [
+  {
+   "report": "OrderLines",
+   "dataset": "dsOrderLines",
+   "kind": "embedded",
+   "command_type": "StoredProcedure",
+   "procedure": "dbo.usp_GetOrderLines",
+   "shared": null,
+   "source": "procedure body from dbo.usp_GetOrderLines.sql",
+   "sql": "-- Invented sample: the body of the procedure behind the OrderLines subreport.\nCREATE PROCEDURE dbo.usp_GetOrderLines\n    @CustomerID int,\n    @StartDate date\nAS\nBEGIN\n    SET NOCOUNT ON;\n\n    SELECT ol.OrderID,\n           ol.LineNumber,\n           p.ProductName,\n           ol.Quantity,\n           ol.UnitPrice\n    FROM dbo.Orders AS o\n    JOIN dbo.OrderLines AS ol ON ol.OrderID = o.OrderID\n    JOIN dbo.Products AS p ON p.ProductID = ol.ProductID\n    WHERE o.CustomerID = @CustomerID\n      AND CONVERT(date, o.OrderDate) >= @StartDate\n    ORDER BY ol.OrderID, ol.LineNumber;\nEND",
+   "objects": [
+    "dbo.usp_GetOrderLines"
+   ],
+   "timing": {
+    "root": "CustomerOrders",
+    "path": "srOrderLines",
+    "runs": 1893,
+    "runs_per_execution": 20.8,
+    "p50_ms": 58,
+    "p95_ms": 86,
+    "max_ms": 715,
+    "total_ms": 116339,
+    "ms_per_execution": 1278,
+    "share_of_data": 0.855,
+    "rows_avg": 22
+   },
+   "retire_candidate": false,
+   "hints": [
+    {
+     "kind": "per_row_subreport",
+     "severity": "warning",
+     "title": "Runs 20.8 times per execution of CustomerOrders",
+     "detail": "dsOrderLines sits in subreport srOrderLines, which repeats once per row of its parent. Its runs take 86% of CustomerOrders's data time, about 1.28 s per execution.",
+     "fix": "Fetch the rows for every parent row in one query (join it into the parent dataset, or pass the parent keys as one multi-value parameter) and group the tablix by the parent key, or use LookupSet. That turns the round trips into one."
+    },
+    {
+     "kind": "non_sargable",
+     "severity": "warning",
+     "title": "CONVERT() on a column in a filter",
+     "detail": "CONVERT(date, o.OrderDate) wraps o.OrderDate, so SQL Server can't seek an index on it and reads every row to apply the filter.",
+     "fix": "Leave the column bare and adjust the parameter instead, e.g. OrderDate >= @StartDate rather than CONVERT(date, OrderDate) >= @StartDate."
+    },
+    {
+     "kind": "plan_variance",
+     "severity": "info",
+     "title": "Slowest run 715 ms against a median of 58 ms",
+     "detail": "A few runs take many times longer than the rest. A plan compiled for unusual parameter values (parameter sniffing) is a common cause.",
+     "fix": "Compare the fast and slow plans in Query Store, then consider OPTION (RECOMPILE) or OPTIMIZE FOR on the statement."
+    },
+    {
+     "kind": "unused_columns",
+     "severity": "info",
+     "title": "1 returned column not used",
+     "detail": "ProductName comes back from the query, but no expression, group or subreport parameter in the report reads them.",
+     "fix": "Drop them from the query, and any join or GROUP BY that exists only to produce them."
+    }
+   ]
+  },
+  {
+   "report": "CustomerOrders",
+   "dataset": "dsCustomers",
+   "kind": "embedded",
+   "command_type": "Text",
+   "procedure": null,
+   "shared": null,
+   "source": "query in the report",
+   "sql": "SELECT c.CustomerID, c.CustomerName, c.Region, COUNT(o.OrderID) AS OrderCount\nFROM dbo.Customers AS c\nJOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID\nWHERE c.Region = @Region\n  AND o.OrderDate >= @StartDate\nGROUP BY c.CustomerID, c.CustomerName, c.Region",
+   "objects": [
+    "dbo.Customers",
+    "dbo.Orders"
+   ],
+   "timing": {
+    "root": "CustomerOrders",
+    "path": "",
+    "runs": 91,
+    "runs_per_execution": 1.0,
+    "p50_ms": 196,
+    "p95_ms": 278,
+    "max_ms": 512,
+    "total_ms": 18130,
+    "ms_per_execution": 199,
+    "share_of_data": 0.133,
+    "rows_avg": 21
+   },
+   "retire_candidate": false,
+   "hints": [
+    {
+     "kind": "unused_columns",
+     "severity": "info",
+     "title": "2 returned columns not used",
+     "detail": "Region, OrderCount come back from the query, but no expression, group or subreport parameter in the report reads them.",
+     "fix": "Drop them from the query, and any join or GROUP BY that exists only to produce them."
+    }
+   ]
+  },
+  {
+   "report": "CustomerProfile",
+   "dataset": "dsProfile",
+   "kind": "embedded",
+   "command_type": "StoredProcedure",
+   "procedure": "reporting.usp_CustomerProfile",
+   "shared": null,
+   "source": "procedure body from reporting.usp_CustomerProfile.sql",
+   "sql": "-- Invented sample: the body of the procedure behind the CustomerProfile drillthrough.\nCREATE PROCEDURE reporting.usp_CustomerProfile\n    @CustomerID int\nAS\nBEGIN\n    SET NOCOUNT ON;\n\n    SELECT c.CustomerName,\n           SUM(ol.Quantity * ol.UnitPrice) AS LifetimeValue,\n           MIN(o.OrderDate) AS FirstOrderDate\n    FROM dbo.Customers AS c\n    LEFT JOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID\n    LEFT JOIN dbo.OrderLines AS ol ON ol.OrderID = o.OrderID\n    WHERE c.CustomerID = @CustomerID\n    GROUP BY c.CustomerName;\nEND",
+   "objects": [
+    "reporting.usp_CustomerProfile"
+   ],
+   "timing": {
+    "root": "CustomerProfile",
+    "path": "",
+    "runs": 16,
+    "runs_per_execution": 1.0,
+    "p50_ms": 159,
+    "p95_ms": 380,
+    "max_ms": 380,
+    "total_ms": 3182,
+    "ms_per_execution": 199,
+    "share_of_data": 0.948,
+    "rows_avg": 1
+   },
+   "retire_candidate": false,
+   "hints": []
+  },
+  {
+   "report": "CustomerOrders",
+   "dataset": "dsRegions",
+   "kind": "shared",
+   "command_type": "Text",
+   "procedure": null,
+   "shared": "/Shared Datasets/RegionList",
+   "source": "shared dataset query",
+   "sql": "SELECT RegionCode, RegionName FROM ref.Regions WHERE IsActive = 1 ORDER BY RegionName",
+   "objects": [
+    "ref.Regions"
+   ],
+   "timing": {
+    "root": "CustomerOrders",
+    "path": "",
+    "runs": 91,
+    "runs_per_execution": 1.0,
+    "p50_ms": 3,
+    "p95_ms": 70,
+    "max_ms": 92,
+    "total_ms": 1104,
+    "ms_per_execution": 12,
+    "share_of_data": 0.008,
+    "rows_avg": 4
+   },
+   "retire_candidate": false,
+   "hints": []
+  },
+  {
+   "report": "LineShipments",
+   "dataset": "dsShipments",
+   "kind": "embedded",
+   "command_type": "Text",
+   "procedure": null,
+   "shared": null,
+   "source": "query in the report",
+   "sql": "-- shipments for one order line\nSELECT s.ShipmentID, s.ShippedOn, k.CarrierName, s.IsReturn\nFROM dbo.Shipments s\nLEFT JOIN dbo.Carriers k ON k.CarrierID = s.CarrierID\nWHERE s.OrderID = @OrderID\n  AND s.LineNumber = @LineNumber\n  AND (@IncludeReturns = 1 OR s.IsReturn = 0)",
+   "objects": [
+    "dbo.Shipments",
+    "dbo.Carriers"
+   ],
+   "timing": null,
+   "retire_candidate": false,
+   "hints": [
+    {
+     "kind": "catch_all",
+     "severity": "warning",
+     "title": "Catch-all parameter filter",
+     "detail": "A filter like (@Param = 1 OR column = 0) gets one cached plan for every value, which is usually wrong for some of them.",
+     "fix": "Add OPTION (RECOMPILE) to the statement, or split the two cases into separate queries."
+    }
+   ]
+  }
+ ]
+}

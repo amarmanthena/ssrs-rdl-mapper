@@ -52,6 +52,7 @@ by hand.
    | `--format md` | print one format to stdout (also json, svg, html) |
    | `--trace e012` | draw this execution in the SVG instead of the slowest one |
    | `--map-url ../` | link the HTML page to the interactive report map |
+   | `--link "Estate dashboard=../estate/"` | add another link to the page header (repeatable) |
 
 4. **Read the result.** Start with `insights` in the JSON (or "What stands out" in the Markdown), then the
    report's `phases`, `datasets`, `subreports` and `rendering`. See `reference/output-schema.md` for every field.
@@ -66,6 +67,9 @@ by hand.
    - *What happened in this one run?* Find it in `executions` by time or parameters and walk its `spans`.
    - *Is anything broken?* `status` other than `rsSuccess`, and subreports with status `never ran`, which the
      report map often explains (for example a required parameter that isn't passed).
+
+For which reports nobody opens, tuning hints next to each dataset's SQL, a migration estimate or lineage to
+tables and columns, use the ssrs-estate skill, which reads the same log.
 
 ## Be careful with
 

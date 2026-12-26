@@ -1,0 +1,358 @@
+{
+ "summary": {
+  "from": "2026-12-14 06:00:02",
+  "to": "2026-12-18 17:21:30",
+  "days": 5,
+  "reports": 9,
+  "shared_datasets": 2,
+  "by_status": {
+   "unused": 4,
+   "never runs": 1,
+   "used through parent": 2,
+   "active": 2
+  },
+  "retire_candidates": 5,
+  "retire_reports": 4,
+  "catalog": true,
+  "low_runs": 5
+ },
+ "items": [
+  {
+   "name": "CustomerOrders - Copy",
+   "type": "report",
+   "path": "/Sales/CustomerOrders - Copy",
+   "in_folder": false,
+   "in_catalog": true,
+   "hidden": false,
+   "created": "2023-08-21",
+   "modified": "2023-08-21",
+   "runs": 0,
+   "interactive_runs": 0,
+   "subscription_runs": 0,
+   "users": 0,
+   "errors": 0,
+   "formats": {},
+   "first_run": null,
+   "last_run": null,
+   "days_since_last_run": null,
+   "reached_from": [],
+   "used_by": [],
+   "status": "unused",
+   "reasons": [
+    "no runs in the 5 days of log",
+    "the name looks like a copy or an old version",
+    "last changed 2023-08-21",
+    "deployed, but no .rdl in the scanned folder"
+   ],
+   "action": "Retire: hide it for a cycle, then delete it, and skip it in the migration."
+  },
+  {
+   "name": "OrderAging_old",
+   "type": "report",
+   "path": "/Sales/Archive/OrderAging_old",
+   "in_folder": false,
+   "in_catalog": true,
+   "hidden": false,
+   "created": "2017-06-12",
+   "modified": "2018-11-30",
+   "runs": 0,
+   "interactive_runs": 0,
+   "subscription_runs": 0,
+   "users": 0,
+   "errors": 0,
+   "formats": {},
+   "first_run": null,
+   "last_run": null,
+   "days_since_last_run": null,
+   "reached_from": [],
+   "used_by": [],
+   "status": "unused",
+   "reasons": [
+    "no runs in the 5 days of log",
+    "the name looks like a copy or an old version",
+    "last changed 2018-11-30",
+    "deployed, but no .rdl in the scanned folder"
+   ],
+   "action": "Retire: hide it for a cycle, then delete it, and skip it in the migration."
+  },
+  {
+   "name": "QuarterlyRebates",
+   "type": "report",
+   "path": "/Finance/QuarterlyRebates",
+   "in_folder": false,
+   "in_catalog": true,
+   "hidden": false,
+   "created": "2020-10-01",
+   "modified": "2024-03-29",
+   "runs": 0,
+   "interactive_runs": 0,
+   "subscription_runs": 0,
+   "users": 0,
+   "errors": 0,
+   "formats": {},
+   "first_run": null,
+   "last_run": null,
+   "days_since_last_run": null,
+   "reached_from": [],
+   "used_by": [],
+   "status": "unused",
+   "reasons": [
+    "no runs in the 5 days of log",
+    "last changed 2024-03-29",
+    "deployed, but no .rdl in the scanned folder"
+   ],
+   "action": "Retire: hide it for a cycle, then delete it, and skip it in the migration."
+  },
+  {
+   "name": "RegionSummary_2019",
+   "type": "report",
+   "path": "/Sales/RegionSummary_2019",
+   "in_folder": false,
+   "in_catalog": true,
+   "hidden": false,
+   "created": "2019-01-07",
+   "modified": "2019-02-14",
+   "runs": 0,
+   "interactive_runs": 0,
+   "subscription_runs": 0,
+   "users": 0,
+   "errors": 0,
+   "formats": {},
+   "first_run": null,
+   "last_run": null,
+   "days_since_last_run": null,
+   "reached_from": [],
+   "used_by": [],
+   "status": "unused",
+   "reasons": [
+    "no runs in the 5 days of log",
+    "the name looks like a copy or an old version",
+    "last changed 2019-02-14",
+    "deployed, but no .rdl in the scanned folder"
+   ],
+   "action": "Retire: hide it for a cycle, then delete it, and skip it in the migration."
+  },
+  {
+   "name": "ActiveProducts",
+   "type": "shared dataset",
+   "path": "/Shared Datasets/ActiveProducts",
+   "in_folder": false,
+   "in_catalog": true,
+   "hidden": false,
+   "created": "2019-09-09",
+   "modified": "2019-09-09",
+   "runs": 0,
+   "interactive_runs": 0,
+   "subscription_runs": 0,
+   "users": 0,
+   "errors": 0,
+   "formats": {},
+   "first_run": null,
+   "last_run": null,
+   "days_since_last_run": null,
+   "reached_from": [],
+   "used_by": [],
+   "status": "unused",
+   "reasons": [
+    "no report in the folder uses it and it has no runs in the log"
+   ],
+   "action": "Retire."
+  },
+  {
+   "name": "LineShipments",
+   "type": "report",
+   "path": "/Sales/LineShipments",
+   "in_folder": true,
+   "in_catalog": true,
+   "hidden": true,
+   "created": "2021-02-10",
+   "modified": "2021-02-10",
+   "runs": 0,
+   "interactive_runs": 0,
+   "subscription_runs": 0,
+   "users": 0,
+   "errors": 0,
+   "formats": {},
+   "first_run": null,
+   "last_run": null,
+   "days_since_last_run": null,
+   "reached_from": [
+    {
+     "report": "OrderLines",
+     "type": "subreport",
+     "item": "srShipments"
+    }
+   ],
+   "used_by": [],
+   "status": "never runs",
+   "reasons": [
+    "subreport of OrderLines, but it never retrieved data in 91 executions of CustomerOrders",
+    "subreport 'srShipments' does not pass required parameter 'IncludeReturns' of LineShipments (no default, not nullable)"
+   ],
+   "action": "Fix the subreport link or remove it, then decide whether the report is needed.",
+   "file": "LineShipments.rdl"
+  },
+  {
+   "name": "OrderLines",
+   "type": "report",
+   "path": "/Sales/OrderLines",
+   "in_folder": true,
+   "in_catalog": true,
+   "hidden": true,
+   "created": "2019-03-04",
+   "modified": "2026-06-02",
+   "runs": 0,
+   "interactive_runs": 0,
+   "subscription_runs": 0,
+   "users": 0,
+   "errors": 0,
+   "formats": {},
+   "first_run": null,
+   "last_run": null,
+   "days_since_last_run": null,
+   "reached_from": [
+    {
+     "report": "CustomerOrders",
+     "type": "subreport",
+     "item": "srOrderLines"
+    }
+   ],
+   "used_by": [],
+   "status": "used through parent",
+   "reasons": [
+    "subreport of CustomerOrders, ran in 91 executions"
+   ],
+   "action": "Migrate with its parent.",
+   "file": "OrderLines.rdl"
+  },
+  {
+   "name": "ReportFooter",
+   "type": "report",
+   "path": "/Shared/ReportFooter",
+   "in_folder": true,
+   "in_catalog": true,
+   "hidden": true,
+   "created": "2018-01-15",
+   "modified": "2018-01-15",
+   "runs": 0,
+   "interactive_runs": 0,
+   "subscription_runs": 0,
+   "users": 0,
+   "errors": 0,
+   "formats": {},
+   "first_run": null,
+   "last_run": null,
+   "days_since_last_run": null,
+   "reached_from": [
+    {
+     "report": "CustomerOrders",
+     "type": "subreport",
+     "item": "srFooter"
+    }
+   ],
+   "used_by": [],
+   "status": "used through parent",
+   "reasons": [
+    "subreport of CustomerOrders"
+   ],
+   "action": "Migrate with its parent.",
+   "file": "ReportFooter.rdl"
+  },
+  {
+   "name": "CustomerOrders",
+   "type": "report",
+   "path": "/Sales/CustomerOrders",
+   "in_folder": true,
+   "in_catalog": true,
+   "hidden": false,
+   "created": "2019-03-04",
+   "modified": "2026-11-20",
+   "runs": 91,
+   "interactive_runs": 71,
+   "subscription_runs": 20,
+   "users": 12,
+   "errors": 5,
+   "formats": {
+    "EXCELOPENXML": 8,
+    "PDF": 28,
+    "RPL": 55
+   },
+   "first_run": "2026-12-14 06:00:02",
+   "last_run": "2026-12-18 17:21:30",
+   "days_since_last_run": 0,
+   "reached_from": [],
+   "used_by": [],
+   "status": "active",
+   "reasons": [
+    "91 runs: 71 opened by 12 people, 20 by subscription"
+   ],
+   "action": "Migrate.",
+   "file": "CustomerOrders.rdl"
+  },
+  {
+   "name": "CustomerProfile",
+   "type": "report",
+   "path": "/Sales/CustomerProfile",
+   "in_folder": true,
+   "in_catalog": true,
+   "hidden": false,
+   "created": "2020-05-11",
+   "modified": "2025-09-30",
+   "runs": 16,
+   "interactive_runs": 16,
+   "subscription_runs": 0,
+   "users": 8,
+   "errors": 0,
+   "formats": {
+    "RPL": 16
+   },
+   "first_run": "2026-12-14 10:02:11",
+   "last_run": "2026-12-18 14:44:50",
+   "days_since_last_run": 0,
+   "reached_from": [
+    {
+     "report": "CustomerOrders",
+     "type": "drillthrough",
+     "item": "txtCustomerName"
+    }
+   ],
+   "used_by": [],
+   "status": "active",
+   "reasons": [
+    "16 runs: 16 opened by 8 people",
+    "opened by drillthrough from CustomerOrders"
+   ],
+   "action": "Migrate.",
+   "file": "CustomerProfile.rdl"
+  },
+  {
+   "name": "RegionList",
+   "type": "shared dataset",
+   "path": "/Shared Datasets/RegionList",
+   "in_folder": true,
+   "in_catalog": true,
+   "hidden": false,
+   "created": "2018-01-15",
+   "modified": "2022-04-04",
+   "runs": 91,
+   "interactive_runs": 71,
+   "subscription_runs": 20,
+   "users": 12,
+   "errors": 0,
+   "formats": {},
+   "first_run": "2026-12-14 06:00:04",
+   "last_run": "2026-12-18 17:21:30",
+   "days_since_last_run": 0,
+   "reached_from": [],
+   "used_by": [
+    "CustomerOrders"
+   ],
+   "status": "active",
+   "reasons": [
+    "91 runs, 85% from cache, used by CustomerOrders"
+   ],
+   "action": "Convert once and reuse.",
+   "cache_hits": 77
+  }
+ ]
+}

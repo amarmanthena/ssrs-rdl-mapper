@@ -1,0 +1,667 @@
+{
+ "summary": {
+  "reports": 5,
+  "to_migrate": 5,
+  "retire": 4,
+  "backlog_items": 4,
+  "days_low": 5.5,
+  "days_high": 10,
+  "story_points": 10,
+  "report_items_by_size": {
+   "M": 1,
+   "S": 1
+  },
+  "blockers": 0,
+  "usage": true
+ },
+ "reports": [
+  {
+   "report": "CustomerOrders",
+   "file": "CustomerOrders.rdl",
+   "usage_status": "active",
+   "retire": false,
+   "migrate_with": null,
+   "verdict": "interactive",
+   "recommended_target": "paginated",
+   "why_target": "custom code and layout make a rebuild far bigger than a move, and 40% of runs are exports or subscriptions",
+   "export_share": 0.3956043956043956,
+   "interactive": {
+    "points": 26.75,
+    "size": "L",
+    "days_low": 6,
+    "days_high": 10,
+    "story_points": 8,
+    "drivers": [
+     {
+      "factor": "subreport",
+      "label": "subreports",
+      "count": 2,
+      "points": 6
+     },
+     {
+      "factor": "dataset",
+      "label": "datasets",
+      "count": 2,
+      "points": 4
+     },
+     {
+      "factor": "tablix",
+      "label": "tables and matrices",
+      "count": 1,
+      "points": 3
+     },
+     {
+      "factor": "custom_code",
+      "label": "custom VB code",
+      "count": 1,
+      "points": 3
+     },
+     {
+      "factor": "report",
+      "label": "report shell and validation",
+      "count": 1,
+      "points": 2
+     },
+     {
+      "factor": "custom_code_function",
+      "label": "custom code functions",
+      "count": 2,
+      "points": 2
+     },
+     {
+      "factor": "shared_dataset",
+      "label": "shared datasets",
+      "count": 1,
+      "points": 1
+     },
+     {
+      "factor": "parameter",
+      "label": "parameters",
+      "count": 2,
+      "points": 1.0
+     },
+     {
+      "factor": "parameter_from_query",
+      "label": "parameters with values from a query",
+      "count": 1,
+      "points": 1
+     },
+     {
+      "factor": "group",
+      "label": "row and column groups",
+      "count": 1,
+      "points": 1
+     },
+     {
+      "factor": "custom_code_expression",
+      "label": "expressions calling custom code",
+      "count": 1,
+      "points": 1
+     },
+     {
+      "factor": "drillthrough",
+      "label": "drillthrough links",
+      "count": 1,
+      "points": 1
+     },
+     {
+      "factor": "other_expression",
+      "label": "other expressions",
+      "count": 1,
+      "points": 0.5
+     },
+     {
+      "factor": "textbox",
+      "label": "free-standing textboxes",
+      "count": 1,
+      "points": 0.25
+     }
+    ]
+   },
+   "paginated": {
+    "points": 6.75,
+    "size": "S",
+    "days_low": 1,
+    "days_high": 2,
+    "story_points": 2,
+    "drivers": [
+     {
+      "factor": "subreport",
+      "label": "subreports",
+      "count": 2,
+      "points": 2
+     },
+     {
+      "factor": "dataset",
+      "label": "datasets",
+      "count": 2,
+      "points": 1.0
+     },
+     {
+      "factor": "custom_code",
+      "label": "custom VB code",
+      "count": 1,
+      "points": 1
+     },
+     {
+      "factor": "drillthrough",
+      "label": "drillthrough links",
+      "count": 1,
+      "points": 1
+     },
+     {
+      "factor": "report",
+      "label": "report shell and validation",
+      "count": 1,
+      "points": 0.5
+     },
+     {
+      "factor": "parameter",
+      "label": "parameters",
+      "count": 2,
+      "points": 0.5
+     },
+     {
+      "factor": "tablix",
+      "label": "tables and matrices",
+      "count": 1,
+      "points": 0.5
+     },
+     {
+      "factor": "shared_dataset",
+      "label": "shared datasets",
+      "count": 1,
+      "points": 0.25
+     }
+    ]
+   },
+   "factors": {
+    "report": 1,
+    "dataset": 2,
+    "shared_dataset": 1,
+    "parameter": 2,
+    "parameter_from_query": 1,
+    "textbox": 1,
+    "tablix": 1,
+    "group": 1,
+    "other_expression": 1,
+    "custom_code_expression": 1,
+    "custom_code": 1,
+    "custom_code_function": 2,
+    "drillthrough": 1,
+    "subreport": 2
+   },
+   "blockers": [],
+   "conversion_notes": [
+    "Custom code stays as it is in a paginated report; test each function after the move."
+   ],
+   "map_issues": []
+  },
+  {
+   "report": "CustomerProfile",
+   "file": "CustomerProfile.rdl",
+   "usage_status": "active",
+   "retire": false,
+   "migrate_with": null,
+   "verdict": "interactive",
+   "recommended_target": "interactive",
+   "why_target": "used on screen, so a rebuild as an interactive report pays off",
+   "export_share": 0.0,
+   "interactive": {
+    "points": 6.5,
+    "size": "S",
+    "days_low": 1,
+    "days_high": 2,
+    "story_points": 2,
+    "drivers": [
+     {
+      "factor": "report",
+      "label": "report shell and validation",
+      "count": 1,
+      "points": 2
+     },
+     {
+      "factor": "dataset",
+      "label": "datasets",
+      "count": 1,
+      "points": 2
+     },
+     {
+      "factor": "stored_procedure",
+      "label": "stored procedures to turn into views or native queries",
+      "count": 1,
+      "points": 2
+     },
+     {
+      "factor": "parameter",
+      "label": "parameters",
+      "count": 1,
+      "points": 0.5
+     }
+    ]
+   },
+   "paginated": {
+    "points": 1.25,
+    "size": "XS",
+    "days_low": 0.5,
+    "days_high": 1,
+    "story_points": 1,
+    "drivers": [
+     {
+      "factor": "report",
+      "label": "report shell and validation",
+      "count": 1,
+      "points": 0.5
+     },
+     {
+      "factor": "dataset",
+      "label": "datasets",
+      "count": 1,
+      "points": 0.5
+     },
+     {
+      "factor": "parameter",
+      "label": "parameters",
+      "count": 1,
+      "points": 0.25
+     }
+    ]
+   },
+   "factors": {
+    "report": 1,
+    "dataset": 1,
+    "stored_procedure": 1,
+    "parameter": 1
+   },
+   "blockers": [],
+   "conversion_notes": [
+    "dsProfile: stored procedure 'reporting.usp_CustomerProfile' needs a view, a table-valued function or a native query with parameters."
+   ],
+   "map_issues": []
+  },
+  {
+   "report": "LineShipments",
+   "file": "LineShipments.rdl",
+   "usage_status": "never runs",
+   "retire": false,
+   "migrate_with": "CustomerOrders",
+   "verdict": "embed",
+   "recommended_target": "with parent",
+   "why_target": "subreport of OrderLines, built as part of CustomerOrders",
+   "export_share": 0.3956043956043956,
+   "interactive": {
+    "points": 8.5,
+    "size": "M",
+    "days_low": 3,
+    "days_high": 5,
+    "story_points": 5,
+    "drivers": [
+     {
+      "factor": "tablix",
+      "label": "tables and matrices",
+      "count": 1,
+      "points": 3
+     },
+     {
+      "factor": "report",
+      "label": "report shell and validation",
+      "count": 1,
+      "points": 2
+     },
+     {
+      "factor": "dataset",
+      "label": "datasets",
+      "count": 1,
+      "points": 2
+     },
+     {
+      "factor": "parameter",
+      "label": "parameters",
+      "count": 3,
+      "points": 1.5
+     }
+    ]
+   },
+   "paginated": {
+    "points": 2.25,
+    "size": "XS",
+    "days_low": 0.5,
+    "days_high": 1,
+    "story_points": 1,
+    "drivers": [
+     {
+      "factor": "parameter",
+      "label": "parameters",
+      "count": 3,
+      "points": 0.75
+     },
+     {
+      "factor": "report",
+      "label": "report shell and validation",
+      "count": 1,
+      "points": 0.5
+     },
+     {
+      "factor": "dataset",
+      "label": "datasets",
+      "count": 1,
+      "points": 0.5
+     },
+     {
+      "factor": "tablix",
+      "label": "tables and matrices",
+      "count": 1,
+      "points": 0.5
+     }
+    ]
+   },
+   "factors": {
+    "report": 1,
+    "dataset": 1,
+    "parameter": 3,
+    "tablix": 1
+   },
+   "blockers": [],
+   "conversion_notes": [],
+   "map_issues": []
+  },
+  {
+   "report": "OrderLines",
+   "file": "OrderLines.rdl",
+   "usage_status": "used through parent",
+   "retire": false,
+   "migrate_with": "CustomerOrders",
+   "verdict": "embed",
+   "recommended_target": "with parent",
+   "why_target": "subreport of CustomerOrders, built as part of it",
+   "export_share": 0.3956043956043956,
+   "interactive": {
+    "points": 15.5,
+    "size": "M",
+    "days_low": 3,
+    "days_high": 5,
+    "story_points": 5,
+    "drivers": [
+     {
+      "factor": "tablix",
+      "label": "tables and matrices",
+      "count": 1,
+      "points": 3
+     },
+     {
+      "factor": "subreport",
+      "label": "subreports",
+      "count": 1,
+      "points": 3
+     },
+     {
+      "factor": "report",
+      "label": "report shell and validation",
+      "count": 1,
+      "points": 2
+     },
+     {
+      "factor": "dataset",
+      "label": "datasets",
+      "count": 1,
+      "points": 2
+     },
+     {
+      "factor": "stored_procedure",
+      "label": "stored procedures to turn into views or native queries",
+      "count": 1,
+      "points": 2
+     },
+     {
+      "factor": "map_error",
+      "label": "broken links to fix first",
+      "count": 1,
+      "points": 2
+     },
+     {
+      "factor": "parameter",
+      "label": "parameters",
+      "count": 3,
+      "points": 1.5
+     }
+    ]
+   },
+   "paginated": {
+    "points": 7.25,
+    "size": "S",
+    "days_low": 1,
+    "days_high": 2,
+    "story_points": 2,
+    "drivers": [
+     {
+      "factor": "map_error",
+      "label": "broken links to fix first",
+      "count": 1,
+      "points": 2
+     },
+     {
+      "factor": "per_row_query",
+      "label": "per-row subreport query to fix",
+      "count": 1,
+      "points": 2
+     },
+     {
+      "factor": "subreport",
+      "label": "subreports",
+      "count": 1,
+      "points": 1
+     },
+     {
+      "factor": "parameter",
+      "label": "parameters",
+      "count": 3,
+      "points": 0.75
+     },
+     {
+      "factor": "report",
+      "label": "report shell and validation",
+      "count": 1,
+      "points": 0.5
+     },
+     {
+      "factor": "dataset",
+      "label": "datasets",
+      "count": 1,
+      "points": 0.5
+     },
+     {
+      "factor": "tablix",
+      "label": "tables and matrices",
+      "count": 1,
+      "points": 0.5
+     }
+    ]
+   },
+   "factors": {
+    "report": 1,
+    "dataset": 1,
+    "stored_procedure": 1,
+    "parameter": 3,
+    "tablix": 1,
+    "subreport": 1,
+    "map_error": 1,
+    "per_row_query": 1
+   },
+   "blockers": [],
+   "conversion_notes": [
+    "dsOrderLines: stored procedure 'dbo.usp_GetOrderLines' needs a view, a table-valued function or a native query with parameters."
+   ],
+   "map_issues": [
+    "subreport 'srShipments' does not pass required parameter 'IncludeReturns' of LineShipments (no default, not nullable)"
+   ]
+  },
+  {
+   "report": "ReportFooter",
+   "file": "ReportFooter.rdl",
+   "usage_status": "used through parent",
+   "retire": false,
+   "migrate_with": "CustomerOrders",
+   "verdict": "embed",
+   "recommended_target": "with parent",
+   "why_target": "subreport of CustomerOrders, built as part of it",
+   "export_share": 0.3956043956043956,
+   "interactive": {
+    "points": 3.25,
+    "size": "S",
+    "days_low": 1,
+    "days_high": 2,
+    "story_points": 2,
+    "drivers": [
+     {
+      "factor": "report",
+      "label": "report shell and validation",
+      "count": 1,
+      "points": 2
+     },
+     {
+      "factor": "parameter",
+      "label": "parameters",
+      "count": 2,
+      "points": 1.0
+     },
+     {
+      "factor": "textbox",
+      "label": "free-standing textboxes",
+      "count": 1,
+      "points": 0.25
+     }
+    ]
+   },
+   "paginated": {
+    "points": 1.0,
+    "size": "XS",
+    "days_low": 0.5,
+    "days_high": 1,
+    "story_points": 1,
+    "drivers": [
+     {
+      "factor": "report",
+      "label": "report shell and validation",
+      "count": 1,
+      "points": 0.5
+     },
+     {
+      "factor": "parameter",
+      "label": "parameters",
+      "count": 2,
+      "points": 0.5
+     }
+    ]
+   },
+   "factors": {
+    "report": 1,
+    "parameter": 2,
+    "textbox": 1
+   },
+   "blockers": [],
+   "conversion_notes": [],
+   "map_issues": []
+  }
+ ],
+ "backlog": [
+  {
+   "id": "MIG-01",
+   "title": "Retire 4 reports and 1 shared dataset nobody uses",
+   "kind": "retire",
+   "reports": [
+    "/Sales/CustomerOrders - Copy",
+    "/Sales/Archive/OrderAging_old",
+    "/Finance/QuarterlyRebates",
+    "/Sales/RegionSummary_2019",
+    "/Shared Datasets/ActiveProducts"
+   ],
+   "size": "XS",
+   "story_points": 1,
+   "days_low": 0.5,
+   "days_high": 1,
+   "depends_on": [],
+   "notes": [
+    "Hide each item for one reporting cycle and tell its owner, then delete it.",
+    "Nothing here is migrated."
+   ]
+  },
+  {
+   "id": "MIG-02",
+   "title": "Build the shared data layer",
+   "kind": "foundation",
+   "reports": [],
+   "size": "S",
+   "story_points": 2,
+   "days_low": 1,
+   "days_high": 2,
+   "depends_on": [],
+   "notes": [
+    "Shared datasets, converted once: RegionList.",
+    "Procedures to expose as views or parameterised queries: dbo.usp_GetOrderLines, reporting.usp_CustomerProfile."
+   ]
+  },
+  {
+   "id": "MIG-03",
+   "title": "Move CustomerOrders to a paginated report",
+   "kind": "report",
+   "reports": [
+    "CustomerOrders",
+    "LineShipments",
+    "OrderLines",
+    "ReportFooter"
+   ],
+   "target": "paginated",
+   "why_target": "custom code and layout make a rebuild far bigger than a move, and 40% of runs are exports or subscriptions",
+   "size": "M",
+   "story_points": 5,
+   "days_low": 3,
+   "days_high": 5,
+   "points": 17.25,
+   "alternative": {
+    "target": "interactive",
+    "size": "XL",
+    "points": 54.0,
+    "days_low": 10,
+    "days_high": 20
+   },
+   "depends_on": [
+    "MIG-02",
+    "MIG-04"
+   ],
+   "notes": [
+    "LineShipments: subreport of OrderLines, built as part of CustomerOrders",
+    "OrderLines: subreport of CustomerOrders, built as part of it",
+    "ReportFooter: subreport of CustomerOrders, built as part of it",
+    "LineShipments: never runs today, so decide whether to rebuild it at all",
+    "OrderLines: fix first: subreport 'srShipments' does not pass required parameter 'IncludeReturns' of LineShipments (no default, not nullable)",
+    "drillthrough to CustomerProfile, built in MIG-04"
+   ]
+  },
+  {
+   "id": "MIG-04",
+   "title": "Move CustomerProfile to an interactive report",
+   "kind": "report",
+   "reports": [
+    "CustomerProfile"
+   ],
+   "target": "interactive",
+   "why_target": "used on screen, so a rebuild as an interactive report pays off",
+   "size": "S",
+   "story_points": 2,
+   "days_low": 1,
+   "days_high": 2,
+   "points": 6.5,
+   "alternative": {
+    "target": "paginated",
+    "size": "XS",
+    "points": 1.25,
+    "days_low": 0.5,
+    "days_high": 1
+   },
+   "depends_on": [
+    "MIG-02"
+   ],
+   "notes": []
+  }
+ ]
+}

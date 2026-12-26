@@ -48,6 +48,9 @@ the XML by hand.
    - *Show me a diagram.* Point to `report-map.html` for a clickable map, or `report-map.svg` for a picture.
      Give the Markdown file's Mermaid block, or `report-map.mmd`, where Mermaid renders.
 
+For questions about the whole estate (which reports nobody opens, how big a migration is, which tables and
+columns each report reads), use the ssrs-estate skill, which builds on this map.
+
 ## Be careful with
 
 - **Table lists are best effort.** `objects` for text queries comes from a pattern match on FROM, JOIN,

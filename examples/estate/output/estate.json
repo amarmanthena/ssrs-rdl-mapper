@@ -1,0 +1,374 @@
+{
+ "tool": "ssrs-estate",
+ "version": "1.0.0",
+ "summary": {
+  "reports": 9,
+  "in_folder": 5,
+  "deployed": 9,
+  "retire_candidates": 5,
+  "retire_reports": 4,
+  "executions": 107,
+  "log_from": "2026-12-14 06:00:02",
+  "log_to": "2026-12-18 17:21:30",
+  "tuning_warnings": 3,
+  "migrate": 5,
+  "days_low": 5.5,
+  "days_high": 10,
+  "story_points": 10,
+  "tables": 7,
+  "columns": 24,
+  "map_errors": 1
+ },
+ "actions": [
+  {
+   "view": "usage",
+   "severity": "warning",
+   "title": "Retire 5 items nobody uses before migrating anything",
+   "detail": "/Sales/CustomerOrders - Copy, /Sales/Archive/OrderAging_old, /Finance/QuarterlyRebates, /Sales/RegionSummary_2019, /Shared Datasets/ActiveProducts. Hide them for one cycle, tell the owners, then delete them."
+  },
+  {
+   "view": "usage",
+   "severity": "error",
+   "title": "Fix or drop LineShipments: it never runs",
+   "detail": "Subreport of OrderLines, but it never retrieved data in 91 executions of CustomerOrders; subreport 'srShipments' does not pass required parameter 'IncludeReturns' of LineShipments (no default, not nullable)."
+  },
+  {
+   "view": "tuning",
+   "severity": "warning",
+   "title": "OrderLines / dsOrderLines: Runs 20.8 times per execution of CustomerOrders",
+   "detail": "Fetch the rows for every parent row in one query (join it into the parent dataset, or pass the parent keys as one multi-value parameter) and group the tablix by the parent key, or use LookupSet. That turns the round trips into one."
+  },
+  {
+   "view": "tuning",
+   "severity": "warning",
+   "title": "OrderLines / dsOrderLines: CONVERT() on a column in a filter",
+   "detail": "Leave the column bare and adjust the parameter instead, e.g. OrderDate >= @StartDate rather than CONVERT(date, OrderDate) >= @StartDate."
+  },
+  {
+   "view": "tuning",
+   "severity": "warning",
+   "title": "LineShipments / dsShipments: Catch-all parameter filter",
+   "detail": "Add OPTION (RECOMPILE) to the statement, or split the two cases into separate queries."
+  },
+  {
+   "view": "migration",
+   "severity": "info",
+   "title": "Plan 5.5 to 10 days for 5 reports in 4 backlog items",
+   "detail": "Start with MIG-03: Move CustomerOrders to a paginated report (M, custom code and layout make a rebuild far bigger than a move, and 40% of runs are exports or subscriptions)."
+  },
+  {
+   "view": "lineage",
+   "severity": "info",
+   "title": "dbo.Orders feeds 3 reports, 3 of them directly",
+   "detail": "Check the lineage view before changing any of its 3 columns."
+  }
+ ],
+ "reports": [
+  {
+   "report": "CustomerOrders - Copy",
+   "path": "/Sales/CustomerOrders - Copy",
+   "in_folder": false,
+   "status": "unused",
+   "action": "Retire: hide it for a cycle, then delete it, and skip it in the migration.",
+   "runs": 0,
+   "users": 0,
+   "last_run": null,
+   "p50_ms": null,
+   "p95_ms": null,
+   "errors": null,
+   "tuning_warnings": 0,
+   "top_hint": null,
+   "target": "retire",
+   "size": null,
+   "backlog_item": "MIG-01",
+   "migrate_with": null,
+   "tables": 0,
+   "map_errors": 0
+  },
+  {
+   "report": "OrderAging_old",
+   "path": "/Sales/Archive/OrderAging_old",
+   "in_folder": false,
+   "status": "unused",
+   "action": "Retire: hide it for a cycle, then delete it, and skip it in the migration.",
+   "runs": 0,
+   "users": 0,
+   "last_run": null,
+   "p50_ms": null,
+   "p95_ms": null,
+   "errors": null,
+   "tuning_warnings": 0,
+   "top_hint": null,
+   "target": "retire",
+   "size": null,
+   "backlog_item": "MIG-01",
+   "migrate_with": null,
+   "tables": 0,
+   "map_errors": 0
+  },
+  {
+   "report": "QuarterlyRebates",
+   "path": "/Finance/QuarterlyRebates",
+   "in_folder": false,
+   "status": "unused",
+   "action": "Retire: hide it for a cycle, then delete it, and skip it in the migration.",
+   "runs": 0,
+   "users": 0,
+   "last_run": null,
+   "p50_ms": null,
+   "p95_ms": null,
+   "errors": null,
+   "tuning_warnings": 0,
+   "top_hint": null,
+   "target": "retire",
+   "size": null,
+   "backlog_item": "MIG-01",
+   "migrate_with": null,
+   "tables": 0,
+   "map_errors": 0
+  },
+  {
+   "report": "RegionSummary_2019",
+   "path": "/Sales/RegionSummary_2019",
+   "in_folder": false,
+   "status": "unused",
+   "action": "Retire: hide it for a cycle, then delete it, and skip it in the migration.",
+   "runs": 0,
+   "users": 0,
+   "last_run": null,
+   "p50_ms": null,
+   "p95_ms": null,
+   "errors": null,
+   "tuning_warnings": 0,
+   "top_hint": null,
+   "target": "retire",
+   "size": null,
+   "backlog_item": "MIG-01",
+   "migrate_with": null,
+   "tables": 0,
+   "map_errors": 0
+  },
+  {
+   "report": "LineShipments",
+   "path": "/Sales/LineShipments",
+   "in_folder": true,
+   "status": "never runs",
+   "action": "Fix the subreport link or remove it, then decide whether the report is needed.",
+   "runs": 0,
+   "users": 0,
+   "last_run": null,
+   "p50_ms": null,
+   "p95_ms": null,
+   "errors": null,
+   "tuning_warnings": 1,
+   "top_hint": "Catch-all parameter filter",
+   "target": "with parent",
+   "size": "M",
+   "backlog_item": "MIG-03",
+   "migrate_with": "CustomerOrders",
+   "tables": 2,
+   "map_errors": 0
+  },
+  {
+   "report": "OrderLines",
+   "path": "/Sales/OrderLines",
+   "in_folder": true,
+   "status": "used through parent",
+   "action": "Migrate with its parent.",
+   "runs": 0,
+   "users": 0,
+   "last_run": null,
+   "p50_ms": null,
+   "p95_ms": null,
+   "errors": null,
+   "tuning_warnings": 2,
+   "top_hint": "Runs 20.8 times per execution of CustomerOrders",
+   "target": "with parent",
+   "size": "M",
+   "backlog_item": "MIG-03",
+   "migrate_with": "CustomerOrders",
+   "tables": 3,
+   "map_errors": 1
+  },
+  {
+   "report": "ReportFooter",
+   "path": "/Shared/ReportFooter",
+   "in_folder": true,
+   "status": "used through parent",
+   "action": "Migrate with its parent.",
+   "runs": 0,
+   "users": 0,
+   "last_run": null,
+   "p50_ms": null,
+   "p95_ms": null,
+   "errors": null,
+   "tuning_warnings": 0,
+   "top_hint": null,
+   "target": "with parent",
+   "size": "M",
+   "backlog_item": "MIG-03",
+   "migrate_with": "CustomerOrders",
+   "tables": 0,
+   "map_errors": 0
+  },
+  {
+   "report": "CustomerOrders",
+   "path": "/Sales/CustomerOrders",
+   "in_folder": true,
+   "status": "active",
+   "action": "Migrate.",
+   "runs": 91,
+   "users": 12,
+   "last_run": "2026-12-18 17:21:30",
+   "p50_ms": 2228,
+   "p95_ms": 6314,
+   "errors": 5,
+   "tuning_warnings": 0,
+   "top_hint": null,
+   "target": "paginated",
+   "size": "M",
+   "backlog_item": "MIG-03",
+   "migrate_with": null,
+   "tables": 3,
+   "map_errors": 0
+  },
+  {
+   "report": "CustomerProfile",
+   "path": "/Sales/CustomerProfile",
+   "in_folder": true,
+   "status": "active",
+   "action": "Migrate.",
+   "runs": 16,
+   "users": 8,
+   "last_run": "2026-12-18 14:44:50",
+   "p50_ms": 397,
+   "p95_ms": 621,
+   "errors": 0,
+   "tuning_warnings": 0,
+   "top_hint": null,
+   "target": "interactive",
+   "size": "S",
+   "backlog_item": "MIG-04",
+   "migrate_with": null,
+   "tables": 3,
+   "map_errors": 0
+  }
+ ],
+ "map_summary": {
+  "reports": 5,
+  "datasets": 5,
+  "subreport_links": 3,
+  "drillthrough_links": 1,
+  "shared_datasets": 1,
+  "shared_data_sources": 1,
+  "report_items": 9,
+  "expressions": 20,
+  "custom_code_reports": 1,
+  "errors": 1,
+  "warnings": 0
+ },
+ "perf_summary": {
+  "log_rows": 264,
+  "executions": 107,
+  "reports": 2,
+  "follow_up_requests": 66,
+  "shared_dataset_rows": 91,
+  "errors": 5,
+  "users": 13,
+  "from": "2026-12-14 06:00:02",
+  "to": "2026-12-18 17:21:30",
+  "report_map": true
+ },
+ "perf_insights": [
+  {
+   "report": "CustomerOrders",
+   "severity": "warning",
+   "kind": "subreport_per_row",
+   "message": "srOrderLines runs OrderLines 21 times per execution on average (up to 88), once per row of its parent, and those runs take 86% of data retrieval time (dsOrderLines p50 58 ms per run). One query in the parent report, grouped the same way, would replace them."
+  },
+  {
+   "report": "CustomerOrders",
+   "severity": "error",
+   "kind": "subreport_never_ran",
+   "message": "srShipments (LineShipments) never retrieved data in 91 executions. The report map says: subreport 'srShipments' does not pass required parameter 'IncludeReturns' of LineShipments (no default, not nullable), so SSRS most likely shows an error in its place."
+  },
+  {
+   "report": "CustomerOrders",
+   "severity": "info",
+   "kind": "rendering_format",
+   "message": "PDF rendering is p95 1.57 s, against 227 ms for web viewer (RPL) (26 and 52 executions)."
+  },
+  {
+   "report": "CustomerOrders",
+   "severity": "info",
+   "kind": "wait_before_execution",
+   "message": "5 of 91 executions waited over 1 s before SSRS started on them (up to 3.14 s), and 5 of those were the first request of the day, which usually points to the report server starting up after a recycle."
+  },
+  {
+   "report": "CustomerOrders",
+   "severity": "info",
+   "kind": "memory_pressure",
+   "message": "2 executions spent time on memory pressure (ScalabilityTime above 0), up to 353 ms."
+  },
+  {
+   "report": "CustomerOrders",
+   "severity": "info",
+   "kind": "dataset_outlier",
+   "message": "The slowest dsOrderLines run took 715 ms against a median of 58 ms. A plan built for unusual parameter values is a common cause."
+  },
+  {
+   "report": "CustomerOrders",
+   "severity": "warning",
+   "kind": "errors",
+   "message": "5 of 91 executions failed (rsProcessingAborted \u00d75)."
+  }
+ ],
+ "perf_reports": {
+  "CustomerOrders": {
+   "executions": 91,
+   "errors": 5,
+   "duration": {
+    "n": 91,
+    "avg": 2515,
+    "p50": 2228,
+    "p90": 3862,
+    "p95": 6314,
+    "p99": 8090,
+    "max": 8090
+   },
+   "phases": {
+    "wait": 0.075,
+    "data": 0.595,
+    "processing": 0.127,
+    "rendering": 0.204
+   }
+  },
+  "CustomerProfile": {
+   "executions": 16,
+   "errors": 0,
+   "duration": {
+    "n": 16,
+    "avg": 420,
+    "p50": 397,
+    "p90": 588,
+    "p95": 621,
+    "p99": 621,
+    "max": 621
+   },
+   "phases": {
+    "wait": 0.082,
+    "data": 0.5,
+    "processing": 0.161,
+    "rendering": 0.257
+   }
+  }
+ },
+ "perf_anchor": {
+  "CustomerOrders": "r0",
+  "CustomerProfile": "r1"
+ },
+ "perf_slowest": {
+  "CustomerOrders": "e040",
+  "CustomerProfile": "e038"
+ }
+}

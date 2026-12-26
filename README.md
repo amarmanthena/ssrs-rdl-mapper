@@ -3,18 +3,20 @@
 [![ci](https://github.com/amarmanthena/ssrs-rdl-mapper/actions/workflows/ci.yml/badge.svg)](https://github.com/amarmanthena/ssrs-rdl-mapper/actions/workflows/ci.yml)
 [![live demo](https://img.shields.io/badge/report%20map-live%20demo-2e7d32)](https://amarmanthena.github.io/ssrs-rdl-mapper/)
 [![performance demo](https://img.shields.io/badge/performance-live%20demo-2e7d32)](https://amarmanthena.github.io/ssrs-rdl-mapper/perf/)
+[![estate dashboard](https://img.shields.io/badge/estate%20dashboard-live%20demo-2e7d32)](https://amarmanthena.github.io/ssrs-rdl-mapper/estate/)
 [![release](https://img.shields.io/github/v/release/amarmanthena/ssrs-rdl-mapper)](https://github.com/amarmanthena/ssrs-rdl-mapper/releases)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 A Claude Agent Skill that reads SSRS report files and maps each main report to its subreports, datasets and
 queries, including exactly which parent field or parameter feeds each subreport parameter and where that value
-ends up in the child's SQL. Two more skills build on that map:
+ends up in the child's SQL. Three more skills build on that map:
 
 | Skill | What it does | See it |
 |---|---|---|
 | [`ssrs-report-mapper`](skills/ssrs-report-mapper/SKILL.md) | maps reports, subreports, datasets, queries and parameter flow, and flags broken wiring | [live map](https://amarmanthena.github.io/ssrs-rdl-mapper/) |
 | [`ssrs-to-bi`](skills/ssrs-to-bi/SKILL.md) | turns the map into a conversion plan and starter files for Power BI (semantic model and paginated), Tableau and Looker | [`examples/conversion`](examples/conversion) |
 | [`ssrs-perf-trace`](skills/ssrs-perf-trace/SKILL.md) | shows where each report's time goes, per dataset, subreport and rendering format, from the ExecutionLog3 view | [performance demo](https://amarmanthena.github.io/ssrs-rdl-mapper/perf/) |
+| [`ssrs-estate`](skills/ssrs-estate/SKILL.md) | finds reports nobody opens, gives tuning hints for the slowest datasets, sizes the migration into a backlog, traces reports to tables and columns, and joins it all in one dashboard | [estate dashboard](https://amarmanthena.github.io/ssrs-rdl-mapper/estate/) |
 
 ```mermaid
 flowchart LR
@@ -105,6 +107,7 @@ Copy the skill folder into your skills directory:
 cp -r skills/ssrs-report-mapper ~/.claude/skills/
 cp -r skills/ssrs-to-bi ~/.claude/skills/
 cp -r skills/ssrs-perf-trace ~/.claude/skills/
+cp -r skills/ssrs-estate ~/.claude/skills/
 ```
 
 Then ask Claude things like "map the reports in ./reports", "what does the OrderLines subreport get from its
@@ -171,6 +174,38 @@ SSRS runs a report. See [`SKILL.md`](skills/ssrs-perf-trace/SKILL.md) for the ex
 `examples/perf` is invented and comes from
 [`make_sample_log.py`](examples/perf/make_sample_log.py).
 
+## Review the whole estate
+
+The `ssrs-estate` skill answers the questions that come before a migration or a clean-up: what can we cut,
+what is slow and why, how big is the move, and what breaks if a table changes. It has five tools in one
+script and reuses the report map, the execution log reader and the conversion classifier from the other
+skills.
+
+```bash
+python skills/ssrs-estate/scripts/estate.py dashboard --map examples/output/report-map.json \
+  --log examples/perf/execution-log.csv --catalog examples/estate/catalog.csv --sql examples/estate/sql \
+  --out estate/
+```
+
+**[Open the estate dashboard](https://amarmanthena.github.io/ssrs-rdl-mapper/estate/)** for the sample. It
+adds an invented export of the report server catalog, with a few reports that are deployed but never run, and
+the bodies of the two stored procedures. What each tool finds there:
+
+| Tool | Command | What it finds in the sample |
+|---|---|---|
+| Usage and retirement finder | `estate.py usage` | 4 deployed reports and 1 shared dataset with no runs in the log, three of them named like copies or old versions, and LineShipments, which is wired in but never runs |
+| Query tuning hints | `estate.py tuning` | `dsOrderLines` runs 21 times per CustomerOrders execution and its procedure wraps `OrderDate` in `CONVERT()`, so no index seek; `dsShipments` has a catch-all `(@IncludeReturns = 1 OR ...)` filter; `dsCustomers` returns two columns nobody shows |
+| Migration effort estimator | `estate.py estimate` | 4 backlog items, 5.5 to 10 days: retire first, build the shared data layer, move CustomerOrders and its subreports as a paginated report (M, against XL to rebuild it interactively), rebuild CustomerProfile |
+| Lineage to tables and columns | `estate.py lineage` | 7 tables and 24 columns; `--impact dbo.Products.ProductName` shows that OrderLines reads it and CustomerOrders breaks through its subreport |
+| Estate dashboard | `estate.py dashboard` | one page with the list of what to do first, one row per report, and a view per tool linked to the map and the traces |
+
+The migration estimate scores each report twice, rebuilt as an interactive report and moved as a paginated
+one, from its layout, expressions, custom code, datasets, parameters and links. The weights are listed in
+[`estimate-model.md`](skills/ssrs-estate/reference/estimate-model.md) so a team can change them. The backlog
+also comes as `backlog.csv` for a tracker. See [`SKILL.md`](skills/ssrs-estate/SKILL.md) for the catalog
+query and every option, and the [output reference](skills/ssrs-estate/reference/output-schema.md) for every
+field. The full sample output is in [`examples/estate/output`](examples/estate/output).
+
 ## Test it
 
 Python 3.11 or newer, standard library only.
@@ -179,12 +214,14 @@ Python 3.11 or newer, standard library only.
 python -m unittest discover -s tests -v
 ```
 
-58 tests cover every schema version, parameters, embedded and shared sources, text and procedure datasets,
+86 tests cover every schema version, parameters, embedded and shared sources, text and procedure datasets,
 calculated fields, shared datasets, subreport and drillthrough mapping, aggregate scopes, recursion, cycles,
 broken files, the layout and escaping of the visual map, and a check that the example output in the repo
 matches what the script produces. For the performance traces they also cover the documented `AdditionalInfo`
 shapes, subreport attribution, the phase split, session and shared dataset rows, escaping, and a sample log
-that regenerates byte for byte.
+that regenerates byte for byte. For the estate tools they cover the SQL reader (aliases, CTEs, unions,
+subqueries, procedure bodies), every usage status, each SQL check, the estimate model and backlog, column
+lineage and impact, escaping in the dashboard, and the example output.
 
 ## Design choices
 
@@ -204,7 +241,11 @@ that regenerates byte for byte.
 
 - Table lists for text queries come from pattern matching, not a SQL parser, so CTE names can appear and
   dynamic SQL can hide tables. Expression-built queries are flagged.
-- Stored procedure bodies are not in RDL files, so the map stops at the procedure name.
+- Stored procedure bodies are not in RDL files, so the map stops at the procedure name. The estate tools read
+  them when you pass the `CREATE PROCEDURE` scripts with `--sql`.
+- The estate tools read SQL with a small reader, not a full parser. Dynamic SQL, temp tables and unprefixed
+  columns in multi-table queries are listed as gaps rather than guessed.
+- Migration estimates come from a documented points table. They size and order the work; they are not a quote.
 - ExecutionLog3 has durations, not start times inside a request, so performance waterfalls are rebuilt, and
   a subreport without datasets can't be timed apart from processing.
 - Subreports are matched by file name. Reports with the same name in different folders are flagged.
@@ -226,9 +267,16 @@ skills/ssrs-perf-trace/
   SKILL.md                    instructions Claude follows
   scripts/perf_trace.py       ExecutionLog3 reader, trace builder and renderers (JSON, Markdown, SVG, HTML)
   reference/output-schema.md  every output field and finding
+skills/ssrs-estate/
+  SKILL.md                    instructions Claude follows
+  scripts/estate.py           the five tools: usage, tuning, estimate, lineage, dashboard
+  scripts/sql_scan.py         a small reader for tables, aliases and column references in T-SQL
+  reference/estimate-model.md the migration scoring model
+  reference/output-schema.md  every output field
 examples/reports/             invented sample reports, shared dataset and data source
 examples/output/              the map those samples produce
 examples/perf/                an invented ExecutionLog3 export for the samples, and its traces
+examples/estate/              an invented catalog export and procedure bodies, and the estate output
 tests/                        unittest suite
 .github/workflows/            CI on Python 3.11 and 3.13, and the Pages build of the live demo
 ```

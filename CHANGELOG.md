@@ -25,6 +25,26 @@ All notable changes to this project are written down here. The format follows
 - Tests for the performance skill (57 in total).
 - `--link LABEL=URL` option for the HTML report map, so the live map links to the performance page.
 - A table of the three skills at the top of the README.
+- `ssrs-estate` skill with five tools in `estate.py`:
+  - `usage`: a usage and retirement finder that joins the execution log, the report map and an optional
+    report server catalog export, and marks each report and shared dataset active, low use, subscription only,
+    used through its parent, never runs, unused drillthrough or unused, with a suggested action. User names
+    are counted, never written out.
+  - `tuning`: query tuning hints that put the slowest datasets' timings next to their SQL or procedure body:
+    per-row subreport queries, slow and spiky runs, functions on filtered columns, leading wildcards, catch-all
+    filters, `SELECT *`, `NOT IN`, `NOLOCK` and returned columns the report never uses.
+  - `estimate`: a migration effort estimator that scores each report for an interactive rebuild and for a
+    paginated move, picks a target from how the report is used, and writes a sized backlog with dependencies
+    (`backlog.csv`).
+  - `lineage`: lineage from every report and report item down to the tables and columns it reads, with
+    `--impact TABLE[.COLUMN]` to see what a change breaks, including through subreports.
+  - `dashboard`: one self-contained page joining the map, performance, usage, tuning, migration and lineage
+    views, with a list of what to do first. Live at `/estate/` on the demo site.
+- `sql_scan.py`, a small T-SQL reader for tables, aliases, column roles and output columns, including CTEs,
+  unions, subqueries and procedure bodies.
+- An invented catalog export and procedure bodies for the samples (`examples/estate`), and their output.
+- `--link LABEL=URL` option for the performance page. The map and performance pages now link to the dashboard.
+- Tests for the estate tools (86 in total).
 
 ## [1.1.0] - 2026-12-26
 
