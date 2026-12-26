@@ -3,6 +3,13 @@
 All notable changes to this project are written down here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `ssrs-to-bi` skill: converts a report map into a conversion plan and starter artefacts for Power BI (TMDL model, report spec and paginated compatibility checklist), Tableau (`.tds` data sources and workbook spec) and Looker (LookML model and views), with example output under `examples/conversion/`.
+- Tests for the conversion skill (40 in total).
+
 ## [1.1.0] - 2026-12-26
 
 ### Added

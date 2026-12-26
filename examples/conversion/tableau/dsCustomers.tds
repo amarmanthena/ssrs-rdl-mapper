@@ -1,0 +1,22 @@
+<?xml version='1.0' encoding='utf-8' ?>
+<!-- Starter data source for dsCustomers. Set the server, database and credentials in Tableau. -->
+<datasource caption='dsCustomers' inline='true' name='federated.dsCustomers' version='18.1'>
+  <connection class='federated'>
+    <named-connections>
+      <named-connection caption='SERVER' name='sqlserver.SERVER'>
+        <connection class='sqlserver' dbname='DATABASE' server='SERVER' />
+      </named-connection>
+    </named-connections>
+    <relation connection='sqlserver.SERVER' name='Custom SQL Query' type='text'>SELECT c.CustomerID, c.CustomerName, c.Region, COUNT(o.OrderID) AS OrderCount
+FROM dbo.Customers AS c
+JOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID
+WHERE c.Region = @Region
+  AND o.OrderDate &gt;= @StartDate
+GROUP BY c.CustomerID, c.CustomerName, c.Region</relation>
+  </connection>
+  <aliases enabled='yes' />
+    <column caption="CustomerID" datatype="real" name="[CustomerID]" role="dimension" />
+    <column caption="CustomerName" datatype="string" name="[CustomerName]" role="dimension" />
+    <column caption="Region" datatype="string" name="[Region]" role="dimension" />
+    <column caption="OrderCount" datatype="real" name="[OrderCount]" role="measure" />
+</datasource>

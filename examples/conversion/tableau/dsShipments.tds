@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='utf-8' ?>
+<!-- Starter data source for dsShipments. Set the server, database and credentials in Tableau. -->
+<datasource caption='dsShipments' inline='true' name='federated.dsShipments' version='18.1'>
+  <connection class='federated'>
+    <named-connections>
+      <named-connection caption='SERVER' name='sqlserver.SERVER'>
+        <connection class='sqlserver' dbname='DATABASE' server='SERVER' />
+      </named-connection>
+    </named-connections>
+    <relation connection='sqlserver.SERVER' name='Custom SQL Query' type='text'>-- shipments for one order line
+SELECT s.ShipmentID, s.ShippedOn, k.CarrierName, s.IsReturn
+FROM dbo.Shipments s
+LEFT JOIN dbo.Carriers k ON k.CarrierID = s.CarrierID
+WHERE s.OrderID = @OrderID
+  AND s.LineNumber = @LineNumber
+  AND (@IncludeReturns = 1 OR s.IsReturn = 0)</relation>
+  </connection>
+  <aliases enabled='yes' />
+    <column caption="ShipmentID" datatype="real" name="[ShipmentID]" role="dimension" />
+    <column caption="ShippedOn" datatype="string" name="[ShippedOn]" role="dimension" />
+    <column caption="CarrierName" datatype="string" name="[CarrierName]" role="dimension" />
+    <column caption="IsReturn" datatype="string" name="[IsReturn]" role="dimension" />
+</datasource>

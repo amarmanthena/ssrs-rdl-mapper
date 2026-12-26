@@ -1,0 +1,16 @@
+<?xml version='1.0' encoding='utf-8' ?>
+<!-- Starter data source for dsProfile. Set the server, database and credentials in Tableau. -->
+<datasource caption='dsProfile' inline='true' name='federated.dsProfile' version='18.1'>
+  <connection class='federated'>
+    <named-connections>
+      <named-connection caption='SERVER' name='sqlserver.SERVER'>
+        <connection class='sqlserver' dbname='DATABASE' server='SERVER' />
+      </named-connection>
+    </named-connections>
+    <relation connection='sqlserver.SERVER' name='Custom SQL Query' type='text'>reporting.usp_CustomerProfile</relation>
+  </connection>
+  <aliases enabled='yes' />
+    <column caption="CustomerName" datatype="string" name="[CustomerName]" role="dimension" />
+    <column caption="LifetimeValue" datatype="string" name="[LifetimeValue]" role="dimension" />
+    <column caption="FirstOrderDate" datatype="datetime" name="[FirstOrderDate]" role="dimension" />
+</datasource>

@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='utf-8' ?>
+<!-- Starter data source for dsRegions. Set the server, database and credentials in Tableau. -->
+<datasource caption='dsRegions' inline='true' name='federated.dsRegions' version='18.1'>
+  <connection class='federated'>
+    <named-connections>
+      <named-connection caption='SERVER' name='sqlserver.SERVER'>
+        <connection class='sqlserver' dbname='DATABASE' server='SERVER' />
+      </named-connection>
+    </named-connections>
+    <relation connection='sqlserver.SERVER' name='Custom SQL Query' type='text'>SELECT RegionCode, RegionName FROM ref.Regions WHERE IsActive = 1 ORDER BY RegionName</relation>
+  </connection>
+  <aliases enabled='yes' />
+    <column caption="RegionCode" datatype="string" name="[RegionCode]" role="dimension" />
+    <column caption="RegionName" datatype="string" name="[RegionName]" role="dimension" />
+</datasource>

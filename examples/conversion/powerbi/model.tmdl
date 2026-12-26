@@ -1,0 +1,158 @@
+// Starter semantic model. Replace SERVER and DATABASE, fix native queries,
+// add relationships between tables on shared key columns, then paste into a
+// PBIP semantic model (definition/tables) or recreate in Power BI Desktop.
+
+table Customers
+
+	column CustomerID
+		dataType: double
+		sourceColumn: CustomerID
+
+	column CustomerName
+		dataType: string
+		sourceColumn: CustomerName
+
+	column Region
+		dataType: string
+		sourceColumn: Region
+
+	column OrderCount
+		dataType: double
+		sourceColumn: OrderCount
+
+	measure 'Total OrderCount' = SUM(Customers[OrderCount])
+
+	partition Customers = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database("SERVER", "DATABASE"),
+				    Data = Value.NativeQuery(Source, "SELECT c.CustomerID, c.CustomerName, c.Region, COUNT(o.OrderID) AS OrderCount
+				FROM dbo.Customers AS c
+				JOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID
+				WHERE c.Region = @Region
+				  AND o.OrderDate >= @StartDate
+				GROUP BY c.CustomerID, c.CustomerName, c.Region", null, [EnableFolding = false])
+				in
+				    Data
+
+table Regions
+
+	column RegionCode
+		dataType: string
+		sourceColumn: RegionCode
+
+	column RegionName
+		dataType: string
+		sourceColumn: RegionName
+
+	partition Regions = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database("SERVER", "DATABASE"),
+				    Data = Value.NativeQuery(Source, "SELECT RegionCode, RegionName FROM ref.Regions WHERE IsActive = 1 ORDER BY RegionName", null, [EnableFolding = false])
+				in
+				    Data
+
+table Profile
+
+	column CustomerName
+		dataType: string
+		sourceColumn: CustomerName
+
+	column LifetimeValue
+		dataType: string
+		sourceColumn: LifetimeValue
+
+	column FirstOrderDate
+		dataType: dateTime
+		sourceColumn: FirstOrderDate
+
+	partition Profile = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database("SERVER", "DATABASE"),
+				    Data = Value.NativeQuery(Source, "EXEC reporting.usp_CustomerProfile", null, [EnableFolding = false])
+				in
+				    Data
+
+table Shipments
+
+	column ShipmentID
+		dataType: double
+		sourceColumn: ShipmentID
+
+	column ShippedOn
+		dataType: string
+		sourceColumn: ShippedOn
+
+	column CarrierName
+		dataType: string
+		sourceColumn: CarrierName
+
+	column IsReturn
+		dataType: string
+		sourceColumn: IsReturn
+
+	partition Shipments = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database("SERVER", "DATABASE"),
+				    Data = Value.NativeQuery(Source, "-- shipments for one order line
+				SELECT s.ShipmentID, s.ShippedOn, k.CarrierName, s.IsReturn
+				FROM dbo.Shipments s
+				LEFT JOIN dbo.Carriers k ON k.CarrierID = s.CarrierID
+				WHERE s.OrderID = @OrderID
+				  AND s.LineNumber = @LineNumber
+				  AND (@IncludeReturns = 1 OR s.IsReturn = 0)", null, [EnableFolding = false])
+				in
+				    Data
+
+table OrderLines
+
+	column OrderID
+		dataType: double
+		sourceColumn: OrderID
+
+	column LineNumber
+		dataType: double
+		sourceColumn: LineNumber
+
+	column ProductName
+		dataType: string
+		sourceColumn: ProductName
+
+	column Quantity
+		dataType: double
+		sourceColumn: Quantity
+
+	column UnitPrice
+		dataType: double
+		sourceColumn: UnitPrice
+
+	column LineTotal
+		dataType: double
+		sourceColumn: LineTotal
+
+	// calculated in SSRS: =Fields!Quantity.Value * Fields!UnitPrice.Value
+	// DAX draft: OrderLines[Quantity] * OrderLines[UnitPrice]
+
+	measure 'Total LineNumber' = SUM(OrderLines[LineNumber])
+
+	measure 'Total Quantity' = SUM(OrderLines[Quantity])
+
+	measure 'Total UnitPrice' = SUM(OrderLines[UnitPrice])
+
+	measure 'Total LineTotal' = SUM(OrderLines[LineTotal])
+
+	partition OrderLines = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database("SERVER", "DATABASE"),
+				    Data = Value.NativeQuery(Source, "EXEC dbo.usp_GetOrderLines", null, [EnableFolding = false])
+				in
+				    Data

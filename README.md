@@ -96,6 +96,7 @@ Copy the skill folder into your skills directory:
 
 ```bash
 cp -r skills/ssrs-report-mapper ~/.claude/skills/
+cp -r skills/ssrs-to-bi ~/.claude/skills/
 ```
 
 Then ask Claude things like "map the reports in ./reports", "what does the OrderLines subreport get from its
@@ -112,6 +113,22 @@ It also works on its own as a command-line tool:
 | `--title TEXT` | set the heading of the HTML map |
 | `--diagram reports` | leave datasets out of the diagram |
 | `--strict` | exit 1 on any error, for a CI gate on a reports repo |
+
+## Convert to Power BI, Tableau or Looker
+
+The `ssrs-to-bi` skill turns a report map from `ssrs-report-mapper` into a conversion plan and starter artefacts for Power BI, Tableau and Looker:
+
+```bash
+python skills/ssrs-to-bi/scripts/convert.py --map examples/output/report-map.json --target all --out conversion/
+```
+
+The converter classifies each report and dataset (for example fact, dimension, profile or lookup) and writes a conversion plan plus target-specific starters:
+
+- **Power BI**: a semantic model in TMDL (`model.tmdl`), a report specification, and a paginated-report compatibility checklist for pixel-perfect layouts that should stay paginated.
+- **Tableau**: one `.tds` data source per dataset, plus a workbook specification describing sheets, filters and parameters.
+- **Looker**: a LookML model (`model.lkml`) with one view file per dataset under `views/`.
+
+See `examples/conversion/` for the generated example output. Layout recreation and any custom code embedded in the original reports remain manual steps: the generated files capture the data model, fields, joins and parameters, but visuals must be rebuilt in the target tool.
 
 ## Test it
 
@@ -155,6 +172,11 @@ skills/ssrs-report-mapper/
   SKILL.md                    instructions Claude follows
   scripts/rdl_map.py          the parser and renderers (JSON, Markdown, Mermaid, SVG, HTML)
   reference/output-schema.md  every output field and check
+skills/ssrs-to-bi/
+  SKILL.md                    instructions Claude follows
+  scripts/convert.py          conversion plan and Power BI, Tableau and Looker starters
+  reference/mapping.md        how SSRS concepts map to each target
+  reference/expressions.md    translating SSRS expressions
 examples/reports/             invented sample reports, shared dataset and data source
 examples/output/              the map those samples produce
 tests/                        unittest suite

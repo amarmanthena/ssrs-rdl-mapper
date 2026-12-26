@@ -1,0 +1,19 @@
+<?xml version='1.0' encoding='utf-8' ?>
+<!-- Starter data source for dsOrderLines. Set the server, database and credentials in Tableau. -->
+<datasource caption='dsOrderLines' inline='true' name='federated.dsOrderLines' version='18.1'>
+  <connection class='federated'>
+    <named-connections>
+      <named-connection caption='SERVER' name='sqlserver.SERVER'>
+        <connection class='sqlserver' dbname='DATABASE' server='SERVER' />
+      </named-connection>
+    </named-connections>
+    <relation connection='sqlserver.SERVER' name='Custom SQL Query' type='text'>dbo.usp_GetOrderLines</relation>
+  </connection>
+  <aliases enabled='yes' />
+    <column caption="OrderID" datatype="real" name="[OrderID]" role="dimension" />
+    <column caption="LineNumber" datatype="real" name="[LineNumber]" role="measure" />
+    <column caption="ProductName" datatype="string" name="[ProductName]" role="dimension" />
+    <column caption="Quantity" datatype="real" name="[Quantity]" role="measure" />
+    <column caption="UnitPrice" datatype="real" name="[UnitPrice]" role="measure" />
+    <column caption="LineTotal" datatype="real" name="[LineTotal]" role="measure" />
+</datasource>

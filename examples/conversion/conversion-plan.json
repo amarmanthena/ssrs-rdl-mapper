@@ -1,0 +1,50 @@
+{
+  "CustomerOrders": {
+    "verdict": "interactive",
+    "reasons": [
+      "2 subreport(s) repeat per row: in interactive BI these become drillthrough pages filtered by the row key.",
+      "1 drillthrough link(s) map directly to drillthrough pages.",
+      "dsRegions is a shared dataset: convert once, reuse everywhere.",
+      "Print-perfect layout, custom VB code and free-form textboxes do not convert; if this report is a form or invoice, keep it paginated instead."
+    ],
+    "blockers": []
+  },
+  "CustomerProfile": {
+    "verdict": "interactive",
+    "reasons": [
+      "Print-perfect layout, custom VB code and free-form textboxes do not convert; if this report is a form or invoice, keep it paginated instead."
+    ],
+    "blockers": [
+      "dsProfile: stored procedure 'reporting.usp_CustomerProfile' needs a view, a table-valued function or a native query with parameters."
+    ]
+  },
+  "LineShipments": {
+    "verdict": "embed",
+    "reasons": [
+      "Only reached as a subreport: becomes a drillthrough page, tooltip page or a section of the parent page, not a standalone report.",
+      "Print-perfect layout, custom VB code and free-form textboxes do not convert; if this report is a form or invoice, keep it paginated instead."
+    ],
+    "blockers": []
+  },
+  "OrderLines": {
+    "verdict": "embed",
+    "reasons": [
+      "Only reached as a subreport: becomes a drillthrough page, tooltip page or a section of the parent page, not a standalone report.",
+      "1 subreport(s) repeat per row: in interactive BI these become drillthrough pages filtered by the row key.",
+      "Parameter CustomerID is hidden: keep as a report-level filter, not a slicer.",
+      "Parameter Region is hidden: keep as a report-level filter, not a slicer.",
+      "Parameter StartDate is hidden: keep as a report-level filter, not a slicer.",
+      "Print-perfect layout, custom VB code and free-form textboxes do not convert; if this report is a form or invoice, keep it paginated instead."
+    ],
+    "blockers": [
+      "dsOrderLines: stored procedure 'dbo.usp_GetOrderLines' needs a view, a table-valued function or a native query with parameters."
+    ]
+  },
+  "ReportFooter": {
+    "verdict": "embed",
+    "reasons": [
+      "No datasets: header, footer or label-only report."
+    ],
+    "blockers": []
+  }
+}
