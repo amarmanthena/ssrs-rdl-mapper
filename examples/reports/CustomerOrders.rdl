@@ -62,10 +62,22 @@ GROUP BY c.CustomerID, c.CustomerName, c.Region</CommandText>
       <Prompt>Orders since</Prompt>
     </ReportParameter>
   </ReportParameters>
+  <Code>Public Function FormatTitle(ByVal region As String) As String
+    Return "Customer orders for " &amp; region
+End Function
+
+Public Function RiskBand(ByVal orderCount As Integer) As String
+    If orderCount &gt;= 10 Then Return "high"
+    Return "normal"
+End Function</Code>
   <ReportSections>
     <ReportSection>
       <Body>
         <ReportItems>
+          <Textbox Name="txtTitle">
+            <Paragraphs><Paragraph><TextRuns><TextRun><Value>=Code.FormatTitle(Parameters!Region.Label)</Value></TextRun></TextRuns></Paragraph></Paragraphs>
+            <Top>0in</Top><Left>0in</Left><Width>6in</Width><Height>0.4in</Height>
+          </Textbox>
           <Tablix Name="tblCustomers">
             <TablixBody>
               <TablixRows>
@@ -106,6 +118,15 @@ GROUP BY c.CustomerID, c.CustomerName, c.Region</CommandText>
                 </TablixRow>
               </TablixRows>
             </TablixBody>
+            <TablixRowHierarchy>
+              <TablixMembers>
+                <TablixMember>
+                  <Group Name="CustomerGroup">
+                    <GroupExpressions><GroupExpression>=Fields!CustomerID.Value</GroupExpression></GroupExpressions>
+                  </Group>
+                </TablixMember>
+              </TablixMembers>
+            </TablixRowHierarchy>
             <DataSetName>dsCustomers</DataSetName>
           </Tablix>
           <Subreport Name="srFooter">

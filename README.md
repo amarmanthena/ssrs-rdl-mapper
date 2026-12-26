@@ -137,7 +137,7 @@ The converter classifies each report and dataset (for example fact, dimension, p
 - **Tableau**: one `.tds` data source per dataset, plus a workbook specification describing sheets, filters and parameters.
 - **Looker**: a LookML model (`model.lkml`) with one view file per dataset under `views/`.
 
-See `examples/conversion/` for the generated example output. Layout recreation and any custom code embedded in the original reports remain manual steps: the generated files capture the data model, fields, joins and parameters, but visuals must be rebuilt in the target tool.
+See `examples/conversion/` for the generated example output. The map now inventories layout items, tablix groups, chart series, expressions and custom VB code, and the converter flags custom code as a blocker and names the visuals to rebuild. Pixel-perfect layout recreation remains manual.
 
 ## Trace report performance
 

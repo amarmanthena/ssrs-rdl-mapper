@@ -23,7 +23,7 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-TOOL_VERSION = "1.1.0"
+TOOL_VERSION = "1.2.0"
 REPO_URL = "https://github.com/amarmanthena/ssrs-rdl-mapper"
 
 RDL_VERSIONS = {
@@ -311,6 +311,201 @@ def parse_links(root) -> list[dict]:
     return links
 
 
+# --------------------------------------------------------------------------- layout and custom code
+
+ITEM_TYPES = {"Tablix", "Chart", "Textbox", "Image", "Rectangle", "Line", "Subreport",
+              "Map", "GaugePanel", "List", "Table", "Matrix", "CustomReportItem"}
+AGGREGATES = ("Sum", "Count", "CountRows", "CountDistinct", "Avg", "Min", "Max", "First",
+              "Last", "RunningValue", "RowNumber", "StDev", "Var", "Aggregate")
+CODE_FN_RE = re.compile(r"(?im)^\s*(?:Public|Private|Friend|Protected)?\s*(?:Shared\s+)?"
+                        r"(Function|Sub)\s+([A-Za-z_]\w*)\s*\(([^)]*)\)")
+
+
+def _expr_kind(expr: str) -> str:
+    if re.search(r"\bCode\.", expr):
+        return "custom_code"
+    if re.search(r"\b(" + "|".join(AGGREGATES) + r")\s*\(", expr):
+        return "aggregate"
+    if re.search(r"\b(IIf|Switch|Choose)\s*\(", expr):
+        return "conditional"
+    if re.search(r"\b(Globals|User)!", expr):
+        return "global"
+    if "Parameters!" in expr:
+        return "parameter"
+    if "Fields!" in expr:
+        return "field"
+    if "ReportItems!" in expr:
+        return "report_item"
+    return "other"
+
+
+def _item_texts(el) -> list[str]:
+    """Textbox values: TextRun values, plus the 2005 Value element."""
+    out = []
+    for node in el.iter():
+        if local(node.tag) == "TextRun":
+            value = txt(node, "Value")
+            if value and value.strip():
+                out.append(value.strip())
+    direct = txt(el, "Value")
+    if direct and direct.strip() and direct.strip() not in out:
+        out.append(direct.strip())
+    return out
+
+
+def _groups(container) -> list[dict]:
+    out = []
+    if container is None:
+        return out
+    for member in container.iter():
+        if local(member.tag) != "TablixMember":
+            continue
+        group = kid(member, "Group")
+        if group is None:
+            continue
+        exprs = [e.text.strip() for e in group.iter()
+                 if local(e.tag) == "GroupExpression" and e.text]
+        page_break = txt(group, "PageBreak", "BreakLocation")
+        out.append({"name": group.get("Name"), "expressions": exprs,
+                    "page_break": page_break})
+    return out
+
+
+def _filters(el) -> list[dict]:
+    out = []
+    for f in el.iter():
+        if local(f.tag) == "Filter":
+            out.append({"expression": txt(f, "FilterExpression"),
+                        "operator": txt(f, "Operator"),
+                        "values": [v.text for v in f.iter()
+                                   if local(v.tag) == "FilterValue" and v.text]})
+    return out
+
+
+def _sorts(el) -> list[dict]:
+    out = []
+    for s in el.iter():
+        if local(s.tag) == "SortExpression":
+            out.append({"expression": txt(s, "Value"), "direction": txt(s, "Direction")})
+    return out
+
+
+def parse_layout(root) -> dict:
+    """Report items, tablix structure, chart series, expressions and custom code."""
+    parents = _parents(root)
+    items = []
+    for el in root.iter():
+        tag = local(el.tag)
+        if tag not in ITEM_TYPES or el.get("Name") is None:
+            continue
+        # Skip items nested inside another item of the same kind only for rectangles,
+        # which are containers; everything else is a real visual.
+        item = {"name": el.get("Name"), "type": tag.lower(),
+                "dataset": txt(el, "DataSetName"),
+                "top": txt(el, "Top"), "left": txt(el, "Left"),
+                "width": txt(el, "Width"), "height": txt(el, "Height"),
+                "hidden": txt(el, "Visibility", "Hidden")}
+        region, region_ds = _scope_of(el, parents)
+        if region and region != item["name"]:
+            item["inside"] = region
+            item["dataset"] = item["dataset"] or region_ds
+        if tag == "Textbox":
+            item["values"] = _item_texts(el)
+        elif tag == "Tablix":
+            body = kid(el, "TablixBody")
+            cols = [txt(c, "Width") for c in (kid(body, "TablixColumns") if kid(body, "TablixColumns") is not None else [])
+                    if local(c.tag) == "TablixColumn"]
+            rows = kid(body, "TablixRows")
+            if not cols and rows is not None:
+                cells = [len([c for c in r.iter() if local(c.tag) == "TablixCell"])
+                         for r in rows if local(r.tag) == "TablixRow"]
+                cols = [""] * (max(cells) if cells else 0)
+            item["columns"] = len(cols)
+            item["column_widths"] = [c for c in cols if c]
+            item["rows"] = len([r for r in (rows if rows is not None else []) if local(r.tag) == "TablixRow"])
+            item["row_groups"] = _groups(kid(el, "TablixRowHierarchy"))
+            item["column_groups"] = _groups(kid(el, "TablixColumnHierarchy"))
+            item["filters"] = _filters(el)
+            item["sorts"] = _sorts(el)
+        elif tag == "Chart":
+            series = []
+            for s in el.iter():
+                if local(s.tag) == "ChartSeries":
+                    values = [v.text.strip() for v in s.iter()
+                              if local(v.tag) in ("Y", "X", "Size") and v.text]
+                    series.append({"name": s.get("Name"),
+                                   "type": txt(s, "Type"), "values": values})
+            item["series"] = series
+            item["category_groups"] = [
+                {"name": g.get("Name"),
+                 "expressions": [e.text.strip() for e in g.iter()
+                                 if local(e.tag) == "GroupExpression" and e.text]}
+                for g in el.iter() if local(g.tag) == "ChartMember" and kid(g, "Group") is not None
+                for g in [kid(g, "Group")]]
+            item["filters"] = _filters(el)
+        elif tag == "Image":
+            item["source"] = txt(el, "Source")
+            item["value"] = txt(el, "Value")
+        items.append({k: v for k, v in item.items() if v not in (None, [], {})})
+
+    expressions, seen = [], set()
+    for el in root.iter():
+        if not el.text or not el.text.strip().startswith("="):
+            continue
+        expr = el.text.strip()
+        # Nearest named ancestor is where the expression lives.
+        cur, where = parents.get(el), None
+        while cur is not None:
+            if cur.get("Name"):
+                where = cur.get("Name")
+                break
+            cur = parents.get(cur)
+        key = (expr, where)
+        if key in seen:
+            continue
+        seen.add(key)
+        expressions.append({"expression": expr, "kind": _expr_kind(expr), "where": where,
+                            "refs": [f"{m.group(1)}!{m.group(2)}" for m in REF_RE.finditer(expr)]})
+    by_kind = {}
+    for e in expressions:
+        by_kind[e["kind"]] = by_kind.get(e["kind"], 0) + 1
+
+    code_el = next((el for el in root.iter() if local(el.tag) == "Code"), None)
+    code_text = (code_el.text or "").strip() if code_el is not None else ""
+    functions = [{"name": m.group(2), "kind": m.group(1).lower(),
+                  "parameters": m.group(3).strip()}
+                 for m in CODE_FN_RE.finditer(code_text)]
+    modules = [txt(m, "Module") or m.get("Name") for m in root.iter()
+               if local(m.tag) == "CodeModule"]
+    classes = [c.get("Name") for c in root.iter() if local(c.tag) == "Class"]
+
+    page = {}
+    for el in root.iter():
+        if local(el.tag) == "Page":
+            page = {"width": txt(el, "PageWidth"), "height": txt(el, "PageHeight"),
+                    "margins": {side: txt(el, f"{side}Margin")
+                                for side in ("Top", "Bottom", "Left", "Right")
+                                if txt(el, f"{side}Margin")}}
+            break
+    if not page:
+        page = {"width": txt(root, "PageWidth"), "height": txt(root, "PageHeight")}
+
+    counts = {}
+    for item in items:
+        counts[item["type"]] = counts.get(item["type"], 0) + 1
+    return {
+        "page": {k: v for k, v in page.items() if v},
+        "items": items,
+        "item_counts": counts,
+        "expressions": expressions,
+        "expression_counts": by_kind,
+        "custom_code": {"present": bool(code_text), "lines": len(code_text.splitlines()) if code_text else 0,
+                        "functions": functions, "modules": [m for m in modules if m],
+                        "classes": [c for c in classes if c],
+                        "code": code_text or None},
+    }
+
+
 def parse_report(path: Path, base: Path, shared_sources: dict, shared_datasets: dict) -> dict:
     root = load_xml(path)
     ns = root.tag[1:].split("}")[0] if root.tag.startswith("{") else ""
@@ -325,6 +520,7 @@ def parse_report(path: Path, base: Path, shared_sources: dict, shared_datasets: 
         "data_sources": parse_data_sources(root, shared_sources),
         "datasets": parse_datasets(root, shared_datasets),
         "links": parse_links(root),
+        "layout": parse_layout(root),
         "parameter_refs": sorted({m.group(2) for el in root.iter() if el.text and "!" in el.text
                                   for m in REF_RE.finditer(el.text) if m.group(1) == "Parameters"}),
     }
@@ -563,6 +759,9 @@ def build_map(paths: list[Path], roots: list[str] | None = None) -> dict:
             "drillthrough_links": sum(1 for r in ordered.values() for l in r["links"] if l["type"] == "drillthrough"),
             "shared_datasets": len(shared_datasets),
             "shared_data_sources": len(shared_sources),
+            "report_items": sum(len(r["layout"]["items"]) for r in ordered.values()),
+            "expressions": sum(len(r["layout"]["expressions"]) for r in ordered.values()),
+            "custom_code_reports": sum(1 for r in ordered.values() if r["layout"]["custom_code"]["present"]),
             "errors": sum(1 for i in issues if i["severity"] == "error"),
             "warnings": sum(1 for i in issues if i["severity"] == "warning"),
         },
@@ -693,6 +892,31 @@ def render_markdown(result: dict, include_datasets: bool = True) -> str:
                 out += [f"Stored procedure: `{ds['command_text']}`", ""]
             elif ds.get("command_text"):
                 out += ["```sql", ds["command_text"], "```", ""]
+        layout = rpt.get("layout") or {}
+        if layout.get("items"):
+            counts = ", ".join(f"{n} {kind}" for kind, n in sorted(layout["item_counts"].items()))
+            out += [f"**Layout**: {counts}", ""]
+            out += ["| Item | Type | Dataset | Detail |", "|---|---|---|---|"]
+            for item in layout["items"]:
+                detail = ""
+                if item["type"] == "tablix":
+                    groups = [g["name"] for g in item.get("row_groups", []) + item.get("column_groups", [])]
+                    detail = f"{item.get('columns', 0)} columns, {item.get('rows', 0)} rows"
+                    if groups:
+                        detail += ", groups: " + ", ".join(groups)
+                elif item["type"] == "chart":
+                    detail = "series: " + ", ".join(s["name"] or "" for s in item.get("series", []))
+                elif item["type"] == "textbox":
+                    detail = "; ".join(item.get("values", []))[:80]
+                out.append(f"| {_md(item['name'])} | {item['type']} | {_md(item.get('dataset') or '')} | {_md(detail)} |")
+            out.append("")
+        code = layout.get("custom_code") or {}
+        if code.get("present"):
+            fns = ", ".join(f["name"] for f in code["functions"]) or "no functions found"
+            out += [f"**Custom code**: {code['lines']} lines, functions: {fns}", ""]
+        if layout.get("expression_counts"):
+            kinds = ", ".join(f"{n} {kind}" for kind, n in sorted(layout["expression_counts"].items()))
+            out += [f"**Expressions**: {kinds}", ""]
         for link in rpt["links"]:
             target = link["resolved_report"] or f"{link['target']} (not found)"
             scope = f" inside `{link['region']}` over dataset `{link['dataset']}`" if link["region"] else ""

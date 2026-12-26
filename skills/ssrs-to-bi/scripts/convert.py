@@ -67,6 +67,23 @@ def classify(report, incoming):
                             "needs a view, a table-valued function or a native query with parameters.")
         if ds.get("kind") == "shared":
             reasons.append(f"{ds['name']} is a shared dataset: convert once, reuse everywhere.")
+    layout = report.get("layout") or {}
+    code = layout.get("custom_code") or {}
+    if code.get("present"):
+        fns = ", ".join(f["name"] for f in code.get("functions", [])) or "unnamed code"
+        blockers.append(f"Custom VB code ({code.get('lines', 0)} lines: {fns}) must be rewritten "
+                        "in DAX, a calculated field or SQL; paginated reports can keep it.")
+    counts = layout.get("item_counts") or {}
+    if counts.get("chart"):
+        reasons.append(f"{counts['chart']} chart(s) in layout: recreate as chart visuals "
+                       "from the series in the map.")
+    if counts.get("textbox", 0) >= 10:
+        reasons.append(f"{counts['textbox']} textboxes: free-form layout, check whether this "
+                       "is a form that should stay paginated.")
+    expr_counts = layout.get("expression_counts") or {}
+    if expr_counts.get("aggregate"):
+        reasons.append(f"{expr_counts['aggregate']} aggregate expression(s): become measures, "
+                       "watch the group scope.")
     for p in report["parameters"]:
         if p.get("multi_value"):
             reasons.append(f"Parameter {p['name']} is multi-value: slicer with multi-select, "
@@ -161,6 +178,16 @@ def powerbi(report_map, out):
                                for x in link["parameters"])
             spec.append(f"- {link['type']} {link['item']} -> page {link['target']} "
                         f"(drillthrough filters: {passed})")
+        layout_items = (report.get("layout") or {}).get("items") or []
+        for item in layout_items:
+            if item["type"] == "tablix":
+                groups = [g["name"] for g in item.get("row_groups", []) + item.get("column_groups", [])]
+                spec.append(f"- Tablix {item['name']} on {item.get('dataset')}: table or matrix, "
+                            f"{item.get('columns', 0)} columns"
+                            + (f", groups {', '.join(groups)}" if groups else ""))
+            elif item["type"] == "chart":
+                series = ", ".join(s["name"] or "" for s in item.get("series", []))
+                spec.append(f"- Chart {item['name']} on {item.get('dataset')}: chart visual, series {series}")
         for ds in report["datasets"]:
             spec.append(f"- Visuals from {ds['name']}: table or matrix over "
                         + ", ".join(f["name"] for f in ds["fields"][:8]))

@@ -8,6 +8,7 @@
 - 1 drillthrough link(s) map directly to drillthrough pages.
 - dsRegions is a shared dataset: convert once, reuse everywhere.
 - Print-perfect layout, custom VB code and free-form textboxes do not convert; if this report is a form or invoice, keep it paginated instead.
+- BLOCKER: Custom VB code (8 lines: FormatTitle, RiskBand) must be rewritten in DAX, a calculated field or SQL; paginated reports can keep it.
 
 ## CustomerProfile: interactive
 

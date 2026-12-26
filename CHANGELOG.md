@@ -9,6 +9,12 @@ All notable changes to this project are written down here. The format follows
 
 - `ssrs-to-bi` skill: converts a report map into a conversion plan and starter artefacts for Power BI (TMDL model, report spec and paginated compatibility checklist), Tableau (`.tds` data sources and workbook spec) and Looker (LookML model and views), with example output under `examples/conversion/`.
 - Tests for the conversion skill (40 in total).
+- Layout and custom code extraction in the mapper: report items (tablix columns, row and column
+  groups with page breaks, filters and sorts, chart series, textbox values, position and size),
+  an expression inventory classified by kind, and custom VB code with function signatures. The
+  converter uses it to flag custom code blockers and name tablix and chart visuals. The sample
+  CustomerOrders report now carries custom code, a title textbox and a row group.
+- Tests for layout extraction (63 in total).
 - `ssrs-perf-trace` skill: reads ExecutionLog3 exports and, with the report map, shows where each report's time
   goes, in the style of an APM trace. A waterfall per execution splits time before execution, data retrieval
   per dataset, shared dataset and subreport, processing and rendering. Per report it gives p50, p95 and p99,

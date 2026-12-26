@@ -43,9 +43,10 @@ explicit about what still needs a person in the target tool.
 
 ## Be careful with
 
-- **Layout and custom code are not in the map.** The mapper reads datasets, parameters and
-  links, not report layout or VB code. Open the RDL before promising a pixel-perfect
-  conversion, and flag custom code as manual work.
+- **Layout is inventoried, not recreated.** The map lists tablixes, charts, textboxes,
+  groups, expressions and custom VB functions, and the converter flags custom code as a
+  blocker and names visuals to rebuild. Pixel-perfect layout still needs a person, or a
+  paginated report.
 - **Stored procedures and dynamic queries are blockers**, listed in the plan. They need a
   view, a table-valued function or a parameterised native query, decided with the data owner.
 - **Security does not carry over.** SSRS folder permissions, data source credentials and

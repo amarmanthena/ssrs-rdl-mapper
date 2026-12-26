@@ -89,6 +89,20 @@ Fields: `RegionCode`, `RegionName`
 SELECT RegionCode, RegionName FROM ref.Regions WHERE IsActive = 1 ORDER BY RegionName
 ```
 
+**Layout**: 2 subreport, 1 tablix, 2 textbox
+
+| Item | Type | Dataset | Detail |
+|---|---|---|---|
+| txtTitle | textbox |  | =Code.FormatTitle(Parameters!Region.Label) |
+| tblCustomers | tablix | dsCustomers | 2 columns, 1 rows, groups: CustomerGroup |
+| txtCustomerName | textbox | dsCustomers | =Fields!CustomerName.Value |
+| srOrderLines | subreport | dsCustomers |  |
+| srFooter | subreport |  |  |
+
+**Custom code**: 8 lines, functions: FormatTitle, RiskBand
+
+**Expressions**: 1 custom_code, 3 field, 1 global, 1 other, 4 parameter
+
 **Drillthrough `txtCustomerName`** → CustomerProfile inside `tblCustomers` over dataset `dsCustomers`
 
 | Child parameter | Value | Comes from | Child uses it in |
@@ -138,6 +152,8 @@ Fields: `CustomerName`, `LifetimeValue`, `FirstOrderDate`
 
 Stored procedure: `reporting.usp_CustomerProfile`
 
+**Expressions**: 1 parameter
+
 ### LineShipments
 
 `LineShipments.rdl`, RDL 2008
@@ -178,6 +194,14 @@ WHERE s.OrderID = @OrderID
   AND (@IncludeReturns = 1 OR s.IsReturn = 0)
 ```
 
+**Layout**: 1 tablix
+
+| Item | Type | Dataset | Detail |
+|---|---|---|---|
+| tblShipments | tablix | dsShipments | 0 columns, 0 rows |
+
+**Expressions**: 3 parameter
+
 ### OrderLines
 
 `OrderLines.rdl`, RDL 2010
@@ -209,6 +233,15 @@ Fields: `OrderID`, `LineNumber`, `ProductName`, `Quantity`, `UnitPrice`, `LineTo
 
 Stored procedure: `dbo.usp_GetOrderLines`
 
+**Layout**: 1 subreport, 1 tablix
+
+| Item | Type | Dataset | Detail |
+|---|---|---|---|
+| tblLines | tablix | dsOrderLines | 1 columns, 1 rows |
+| srShipments | subreport | dsOrderLines |  |
+
+**Expressions**: 3 field, 2 parameter
+
 **Subreport `srShipments`** → LineShipments inside `tblLines` over dataset `dsOrderLines`
 
 | Child parameter | Value | Comes from | Child uses it in |
@@ -226,3 +259,11 @@ Stored procedure: `dbo.usp_GetOrderLines`
 |---|---|---|---|---|
 | ReportTitle | String | yes |  |  |
 | RunAt | DateTime | no |  |  |
+
+**Layout**: 1 textbox
+
+| Item | Type | Dataset | Detail |
+|---|---|---|---|
+| txtFooter | textbox |  | =Parameters!ReportTitle.Value & " \| " & Parameters!RunAt.Value |
+
+**Expressions**: 1 parameter

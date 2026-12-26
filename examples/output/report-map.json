@@ -1,6 +1,6 @@
 {
   "tool": "ssrs-rdl-mapper",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "summary": {
     "reports": 5,
     "datasets": 5,
@@ -8,6 +8,9 @@
     "drillthrough_links": 1,
     "shared_datasets": 1,
     "shared_data_sources": 1,
+    "report_items": 9,
+    "expressions": 20,
+    "custom_code_reports": 1,
     "errors": 1,
     "warnings": 0
   },
@@ -339,6 +342,171 @@
           "resolved_report": "ReportFooter"
         }
       ],
+      "layout": {
+        "page": {
+          "width": "8.5in",
+          "height": "11in"
+        },
+        "items": [
+          {
+            "name": "txtTitle",
+            "type": "textbox",
+            "top": "0in",
+            "left": "0in",
+            "width": "6in",
+            "height": "0.4in",
+            "values": [
+              "=Code.FormatTitle(Parameters!Region.Label)"
+            ]
+          },
+          {
+            "name": "tblCustomers",
+            "type": "tablix",
+            "dataset": "dsCustomers",
+            "columns": 2,
+            "rows": 1,
+            "row_groups": [
+              {
+                "name": "CustomerGroup",
+                "expressions": [
+                  "=Fields!CustomerID.Value"
+                ],
+                "page_break": null
+              }
+            ]
+          },
+          {
+            "name": "txtCustomerName",
+            "type": "textbox",
+            "dataset": "dsCustomers",
+            "inside": "tblCustomers",
+            "values": [
+              "=Fields!CustomerName.Value"
+            ]
+          },
+          {
+            "name": "srOrderLines",
+            "type": "subreport",
+            "dataset": "dsCustomers",
+            "inside": "tblCustomers"
+          },
+          {
+            "name": "srFooter",
+            "type": "subreport"
+          }
+        ],
+        "item_counts": {
+          "textbox": 2,
+          "tablix": 1,
+          "subreport": 2
+        },
+        "expressions": [
+          {
+            "expression": "=Parameters!Region.Value",
+            "kind": "parameter",
+            "where": "@Region",
+            "refs": [
+              "Parameters!Region"
+            ]
+          },
+          {
+            "expression": "=Parameters!StartDate.Value",
+            "kind": "parameter",
+            "where": "@StartDate",
+            "refs": [
+              "Parameters!StartDate"
+            ]
+          },
+          {
+            "expression": "=DateAdd(\"m\", -3, Today())",
+            "kind": "other",
+            "where": "StartDate",
+            "refs": []
+          },
+          {
+            "expression": "=Code.FormatTitle(Parameters!Region.Label)",
+            "kind": "custom_code",
+            "where": "txtTitle",
+            "refs": [
+              "Parameters!Region"
+            ]
+          },
+          {
+            "expression": "=Fields!CustomerName.Value",
+            "kind": "field",
+            "where": "txtCustomerName",
+            "refs": [
+              "Fields!CustomerName"
+            ]
+          },
+          {
+            "expression": "=Fields!CustomerID.Value",
+            "kind": "field",
+            "where": "CustomerID",
+            "refs": [
+              "Fields!CustomerID"
+            ]
+          },
+          {
+            "expression": "=Parameters!Region.Value",
+            "kind": "parameter",
+            "where": "Region",
+            "refs": [
+              "Parameters!Region"
+            ]
+          },
+          {
+            "expression": "=Parameters!StartDate.Value",
+            "kind": "parameter",
+            "where": "StartDate",
+            "refs": [
+              "Parameters!StartDate"
+            ]
+          },
+          {
+            "expression": "=Fields!CustomerID.Value",
+            "kind": "field",
+            "where": "CustomerGroup",
+            "refs": [
+              "Fields!CustomerID"
+            ]
+          },
+          {
+            "expression": "=Globals!ExecutionTime",
+            "kind": "global",
+            "where": "RunAt",
+            "refs": [
+              "Globals!ExecutionTime"
+            ]
+          }
+        ],
+        "expression_counts": {
+          "parameter": 4,
+          "other": 1,
+          "custom_code": 1,
+          "field": 3,
+          "global": 1
+        },
+        "custom_code": {
+          "present": true,
+          "lines": 8,
+          "functions": [
+            {
+              "name": "FormatTitle",
+              "kind": "function",
+              "parameters": "ByVal region As String"
+            },
+            {
+              "name": "RiskBand",
+              "kind": "function",
+              "parameters": "ByVal orderCount As Integer"
+            }
+          ],
+          "modules": [],
+          "classes": [],
+          "code": "Public Function FormatTitle(ByVal region As String) As String\n    Return \"Customer orders for \" & region\nEnd Function\n\nPublic Function RiskBand(ByVal orderCount As Integer) As String\n    If orderCount >= 10 Then Return \"high\"\n    Return \"normal\"\nEnd Function"
+        }
+      },
       "parameter_refs": [
         "Region",
         "StartDate"
@@ -416,6 +584,32 @@
         }
       ],
       "links": [],
+      "layout": {
+        "page": {},
+        "items": [],
+        "item_counts": {},
+        "expressions": [
+          {
+            "expression": "=Parameters!CustomerID.Value",
+            "kind": "parameter",
+            "where": "@CustomerID",
+            "refs": [
+              "Parameters!CustomerID"
+            ]
+          }
+        ],
+        "expression_counts": {
+          "parameter": 1
+        },
+        "custom_code": {
+          "present": false,
+          "lines": 0,
+          "functions": [],
+          "modules": [],
+          "classes": [],
+          "code": null
+        }
+      },
       "parameter_refs": [
         "CustomerID"
       ]
@@ -537,6 +731,58 @@
         }
       ],
       "links": [],
+      "layout": {
+        "page": {},
+        "items": [
+          {
+            "name": "tblShipments",
+            "type": "tablix",
+            "dataset": "dsShipments",
+            "columns": 0,
+            "rows": 0
+          }
+        ],
+        "item_counts": {
+          "tablix": 1
+        },
+        "expressions": [
+          {
+            "expression": "=Parameters!OrderID.Value",
+            "kind": "parameter",
+            "where": "@OrderID",
+            "refs": [
+              "Parameters!OrderID"
+            ]
+          },
+          {
+            "expression": "=Parameters!LineNumber.Value",
+            "kind": "parameter",
+            "where": "@LineNumber",
+            "refs": [
+              "Parameters!LineNumber"
+            ]
+          },
+          {
+            "expression": "=Parameters!IncludeReturns.Value",
+            "kind": "parameter",
+            "where": "@IncludeReturns",
+            "refs": [
+              "Parameters!IncludeReturns"
+            ]
+          }
+        ],
+        "expression_counts": {
+          "parameter": 3
+        },
+        "custom_code": {
+          "present": false,
+          "lines": 0,
+          "functions": [],
+          "modules": [],
+          "classes": [],
+          "code": null
+        }
+      },
       "parameter_refs": [
         "IncludeReturns",
         "LineNumber",
@@ -722,6 +968,86 @@
           "resolved_report": "LineShipments"
         }
       ],
+      "layout": {
+        "page": {
+          "width": "8.5in",
+          "height": "11in"
+        },
+        "items": [
+          {
+            "name": "tblLines",
+            "type": "tablix",
+            "dataset": "dsOrderLines",
+            "columns": 1,
+            "rows": 1
+          },
+          {
+            "name": "srShipments",
+            "type": "subreport",
+            "dataset": "dsOrderLines",
+            "inside": "tblLines"
+          }
+        ],
+        "item_counts": {
+          "tablix": 1,
+          "subreport": 1
+        },
+        "expressions": [
+          {
+            "expression": "=Parameters!CustomerID.Value",
+            "kind": "parameter",
+            "where": "@CustomerID",
+            "refs": [
+              "Parameters!CustomerID"
+            ]
+          },
+          {
+            "expression": "=Parameters!StartDate.Value",
+            "kind": "parameter",
+            "where": "@StartDate",
+            "refs": [
+              "Parameters!StartDate"
+            ]
+          },
+          {
+            "expression": "=Fields!Quantity.Value * Fields!UnitPrice.Value",
+            "kind": "field",
+            "where": "LineTotal",
+            "refs": [
+              "Fields!Quantity",
+              "Fields!UnitPrice"
+            ]
+          },
+          {
+            "expression": "=Fields!OrderID.Value",
+            "kind": "field",
+            "where": "OrderID",
+            "refs": [
+              "Fields!OrderID"
+            ]
+          },
+          {
+            "expression": "=Fields!LineNumber.Value",
+            "kind": "field",
+            "where": "LineNumber",
+            "refs": [
+              "Fields!LineNumber"
+            ]
+          }
+        ],
+        "expression_counts": {
+          "parameter": 2,
+          "field": 3
+        },
+        "custom_code": {
+          "present": false,
+          "lines": 0,
+          "functions": [],
+          "modules": [],
+          "classes": [],
+          "code": null
+        }
+      },
       "parameter_refs": [
         "CustomerID",
         "StartDate"
@@ -761,6 +1087,43 @@
       "data_sources": [],
       "datasets": [],
       "links": [],
+      "layout": {
+        "page": {},
+        "items": [
+          {
+            "name": "txtFooter",
+            "type": "textbox",
+            "values": [
+              "=Parameters!ReportTitle.Value & \" | \" & Parameters!RunAt.Value"
+            ]
+          }
+        ],
+        "item_counts": {
+          "textbox": 1
+        },
+        "expressions": [
+          {
+            "expression": "=Parameters!ReportTitle.Value & \" | \" & Parameters!RunAt.Value",
+            "kind": "parameter",
+            "where": "txtFooter",
+            "refs": [
+              "Parameters!ReportTitle",
+              "Parameters!RunAt"
+            ]
+          }
+        ],
+        "expression_counts": {
+          "parameter": 1
+        },
+        "custom_code": {
+          "present": false,
+          "lines": 0,
+          "functions": [],
+          "modules": [],
+          "classes": [],
+          "code": null
+        }
+      },
       "parameter_refs": [
         "ReportTitle",
         "RunAt"

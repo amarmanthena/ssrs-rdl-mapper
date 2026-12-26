@@ -24,6 +24,15 @@ reports{name}
                      ...}, child_uses[] ("dataset.@QueryParam", nested links, or
                      "layout or default expressions")
   parameter_refs[]   every parameter referenced anywhere in the report's expressions
+  layout             page {width, height, margins}, items[] {name, type tablix|chart|textbox|
+                     image|rectangle|line|subreport|map|gauge, dataset, inside, top/left/width/
+                     height, hidden; tablix also columns, column_widths, rows, row_groups[],
+                     column_groups[] {name, expressions, page_break}, filters, sorts; chart also
+                     series[] {name, type, values}, category_groups; textbox also values[]},
+                     item_counts{}, expressions[] {expression, kind field|parameter|aggregate|
+                     conditional|custom_code|global|report_item|other, where, refs[]},
+                     expression_counts{}, custom_code {present, lines, functions[] {name, kind,
+                     parameters}, modules[], classes[], code}
 shared_datasets{}    parsed .rsd files
 shared_data_sources{} parsed .rds files
 issues[]             severity error|warning|info, report, message
@@ -63,3 +72,6 @@ report and arrow opens a panel with the same details as the Markdown file.
 | `Subreport` (anywhere, including 2016 `ReportSections`) | `ReportName`, `Parameters/Parameter` with `Value` and `Omit` |
 | `Action/Drillthrough` | `ReportName`, `Parameters/Parameter` |
 | enclosing `Tablix`, `Chart`, `GaugePanel`, `Map`, `CustomReportItem` | `DataSetName` gives `Fields!` references their dataset |
+| `Tablix`, `Chart`, `Textbox`, `Image`, `Rectangle`, `Line`, `Map`, `GaugePanel` | layout items with position, size, visibility; tablix columns, row and column groups, filters and sorts; chart series and category groups; textbox values |
+| `Code`, `CodeModules`, `Classes` | custom VB code text, function and sub signatures, referenced modules and classes |
+| any element text starting with `=` | expression inventory, classified by kind with the item it lives in |

@@ -6,7 +6,7 @@ description: Maps SQL Server Reporting Services (SSRS) reports from their .rdl f
 # SSRS report mapper
 
 Turn a folder of SSRS report definitions into a map of reports, subreports, datasets, queries and the
-parameter flow between them. The script does the parsing, so answer from its output rather than reading
+parameter flow between them, plus layout items, expressions and custom VB code. The script does the parsing, so answer from its output rather than reading
 the XML by hand.
 
 ## Steps
@@ -43,6 +43,8 @@ the XML by hand.
      `child_uses` (the child's dataset query parameters it ends up in).
    - *Which reports use procedure or table Z?* Search every dataset's `objects` and `command_text`.
    - *Will anything break?* Report the `issues`, errors first.
+   - *What is on the report, and is there custom code?* Use `layout`: item counts, tablix columns
+     and groups, chart series, textbox values, expression kinds, and `custom_code` functions.
    - *Show me a diagram.* Point to `report-map.html` for a clickable map, or `report-map.svg` for a picture.
      Give the Markdown file's Mermaid block, or `report-map.mmd`, where Mermaid renders.
 
