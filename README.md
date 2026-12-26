@@ -12,7 +12,7 @@
 
 A Claude Agent Skill that reads SSRS report files and maps each main report to its subreports, datasets and
 queries, including exactly which parent field or parameter feeds each subreport parameter and where that value
-ends up in the child's SQL. Five more skills build on that map:
+ends up in the child's SQL. Six more skills build on that map:
 
 | Skill | What it does | See it |
 |---|---|---|
@@ -22,6 +22,7 @@ ends up in the child's SQL. Five more skills build on that map:
 | [`ssrs-estate`](skills/ssrs-estate/SKILL.md) | finds reports nobody opens, gives tuning hints for the slowest datasets, sizes the migration into a backlog, traces reports to tables and columns, and joins it all in one dashboard | [estate dashboard](https://amarmanthena.github.io/ssrs-rdl-mapper/estate/) |
 | [`ssrs-security`](skills/ssrs-security/SKILL.md) | audits the estate for embedded passwords, dynamic SQL, sensitive columns and risky custom code, with redacted evidence and a CI gate | [`examples/security`](examples/security) |
 | [`ssrs-to-dbt`](skills/ssrs-to-dbt/SKILL.md) | turns report datasets into a starter dbt project: staging models, sources, vars and tests | [`examples/dbt`](examples/dbt) |
+| [`ssrs-synthetic-estate`](skills/ssrs-synthetic-estate/SKILL.md) | generates a seeded, realistic SSRS estate with usage logs and planted problems for demos and tests | [`examples/synthetic`](examples/synthetic) |
 
 ```mermaid
 flowchart LR

@@ -7,6 +7,8 @@ All notable changes to this project are written down here. The format follows
 
 ### Added
 
+- `ssrs-synthetic-estate` skill: seeded generator for a realistic SSRS estate, reports, shared sources, execution log and catalog, with planted security and wiring problems at realistic rates.
+
 - `ssrs-security` skill: embedded credentials, dynamic SQL, sensitive columns, risky custom code and hidden-parameter checks with redacted evidence and a `--fail-on` CI gate, example output under `examples/security/`.
 - `ssrs-to-dbt` skill: starter dbt project from report datasets, staging models with sources and vars, schema tests, stored procedures flagged, example output under `examples/dbt/`.
 

@@ -1,0 +1,19 @@
+{
+  "reports": 12,
+  "executions": 240,
+  "days": 90,
+  "seed": 42,
+  "profiles": {
+    "active": 9,
+    "subscription": 2,
+    "dead": 1
+  },
+  "planted": {
+    "embedded_password": 1,
+    "dynamic": 0,
+    "select_star": 1,
+    "sensitive": 0,
+    "custom_code": 5,
+    "broken_wiring": 0
+  }
+}
