@@ -10,6 +10,11 @@
 
 **Try it now:** [drop your own .rdl files into the playground](https://amarmanthena.github.io/ssrs-rdl-mapper/playground/). Parsing runs entirely in your browser; no file is uploaded.
 
+Microsoft will release no new SSRS versions after 2022, supported to 11 January 2033, with Power BI
+Report Server as the on-premises successor ([consolidation FAQ](https://learn.microsoft.com/en-us/sql/reporting-services/reporting-services-consolidation-faq)).
+SSRS 2016 left support in July 2026 and 2017 follows in October 2027, so most estates now have a
+dated migration. This repo is the toolkit for that move: inventory, retire, secure, estimate, convert.
+
 A Claude Agent Skill that reads SSRS report files and maps each main report to its subreports, datasets and
 queries, including exactly which parent field or parameter feeds each subreport parameter and where that value
 ends up in the child's SQL. Eight more skills build on that map:

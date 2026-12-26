@@ -7,6 +7,8 @@ All notable changes to this project are written down here. The format follows
 
 ### Added
 
+- SSRS lifecycle context: `estate.py lifecycle --server-version 2019` reports Microsoft support dates, urgency and days of security updates left, RDL schema versions in the estate, and how each skill supports the migration. README now leads with the consolidation context.
+
 - `ssrs-mcp` skill: a Model Context Protocol server over stdio, standard library only and read-only, so Claude
   Desktop, Claude Code or any MCP client can query the estate. Twelve tools: `estate_overview`, `list_reports`,
   `get_report`, `find_reports_using`, `impact_of_change`, `trace_parameter`, `list_issues`, `security_findings`,

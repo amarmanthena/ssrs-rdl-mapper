@@ -33,6 +33,7 @@ something unused, and suggest hiding a report for one cycle before deleting it.
 ## The tools
 
 ```bash
+python scripts/estate.py lifecycle --server-version 2019 --map report-map.json
 python scripts/estate.py usage     execution-log.csv --map report-map.json --catalog catalog.csv
 python scripts/estate.py tuning    --map report-map.json --log execution-log.csv --sql procs/
 python scripts/estate.py estimate  --map report-map.json --log execution-log.csv --catalog catalog.csv

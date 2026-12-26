@@ -1,0 +1,96 @@
+{
+ "as_of": "2026-12-26",
+ "headline": "No new SSRS versions after 2022. Power BI Report Server is Microsoft's on-premises successor.",
+ "successor": "Power BI Report Server runs the same RDL paginated reports plus interactive Power BI reports on-premises, under the Modern Lifecycle Policy (three releases a year, 12 months of updates per release). Power BI service paginated reports and dbt plus a BI layer are the cloud and lakehouse targets.",
+ "server": {
+  "version": "2019",
+  "mainstream_end": "2025-02-28",
+  "extended_end": "2030-01-08",
+  "days_of_security_updates_left": 1109,
+  "level": "security-only",
+  "note": "security updates only",
+  "action": "No new features or non-security fixes. Schedule migration before the extended date."
+ },
+ "rdl_schema_versions_in_estate": {
+  "2016": 2,
+  "2008": 2,
+  "2010": 1
+ },
+ "versions": [
+  {
+   "version": "2008 R2",
+   "mainstream_end": "2014-07-08",
+   "extended_end": "2019-07-09",
+   "days_of_security_updates_left": -2727,
+   "level": "out-of-support",
+   "note": "out of support",
+   "action": "Move now: no security updates. Upgrade to SSRS 2022 as a bridge, or migrate."
+  },
+  {
+   "version": "2012",
+   "mainstream_end": "2017-07-11",
+   "extended_end": "2022-07-12",
+   "days_of_security_updates_left": -1628,
+   "level": "out-of-support",
+   "note": "out of support",
+   "action": "Move now: no security updates. Upgrade to SSRS 2022 as a bridge, or migrate."
+  },
+  {
+   "version": "2014",
+   "mainstream_end": "2019-07-09",
+   "extended_end": "2024-07-09",
+   "days_of_security_updates_left": -900,
+   "level": "out-of-support",
+   "note": "out of support",
+   "action": "Move now: no security updates. Upgrade to SSRS 2022 as a bridge, or migrate."
+  },
+  {
+   "version": "2016",
+   "mainstream_end": "2021-07-13",
+   "extended_end": "2026-07-14",
+   "days_of_security_updates_left": -165,
+   "level": "out-of-support",
+   "note": "out of support; paid ESU may apply",
+   "action": "Move now: no security updates. Upgrade to SSRS 2022 as a bridge, or migrate."
+  },
+  {
+   "version": "2017",
+   "mainstream_end": "2022-10-11",
+   "extended_end": "2027-10-12",
+   "days_of_security_updates_left": 290,
+   "level": "urgent",
+   "note": "security updates only",
+   "action": "Under a year of security updates left. Plan the migration this budget cycle."
+  },
+  {
+   "version": "2019",
+   "mainstream_end": "2025-02-28",
+   "extended_end": "2030-01-08",
+   "days_of_security_updates_left": 1109,
+   "level": "security-only",
+   "note": "security updates only",
+   "action": "No new features or non-security fixes. Schedule migration before the extended date."
+  },
+  {
+   "version": "2022",
+   "mainstream_end": "2028-01-11",
+   "extended_end": "2033-01-11",
+   "days_of_security_updates_left": 2208,
+   "level": "supported",
+   "note": "last SSRS release; fully supported",
+   "action": "Supported. Use the time to retire dead reports and size the migration."
+  }
+ ],
+ "how_this_repo_helps": [
+  "ssrs-report-mapper: inventory every report, dataset, subreport and parameter before deciding anything.",
+  "ssrs-estate usage: retire reports nobody opens, so they never need migrating.",
+  "ssrs-estate estimate: size the migration per report into a backlog with days and targets.",
+  "ssrs-security: find embedded credentials and sensitive columns before they move to a new platform.",
+  "ssrs-to-bi: starter Power BI semantic model, paginated checklist, Tableau and Looker artefacts.",
+  "ssrs-to-dbt: report datasets as dbt staging models for a lakehouse target.",
+  "ssrs-perf-trace: prove which reports are slow and why, before and after the move.",
+  "ssrs-mcp: let an agent answer impact questions over the whole estate during the migration.",
+  "ssrs-pr-review: review RDL changes in pull requests while the estate is in transition."
+ ],
+ "source": "Microsoft Reporting Services consolidation FAQ: https://learn.microsoft.com/en-us/sql/reporting-services/reporting-services-consolidation-faq"
+}

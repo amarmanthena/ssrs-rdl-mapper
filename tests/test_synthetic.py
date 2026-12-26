@@ -28,3 +28,16 @@ class SyntheticTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class LifecycleTests(unittest.TestCase):
+    def test_status_levels(self):
+        sys.path.insert(0, str(ROOT / "skills/ssrs-estate/scripts"))
+        import lifecycle
+        from datetime import date
+        today = date(2026, 12, 26)
+        self.assertEqual(lifecycle.status("2016", today)["level"], "out-of-support")
+        self.assertEqual(lifecycle.status("2017", today)["level"], "urgent")
+        self.assertEqual(lifecycle.status("2022", today)["level"], "supported")
+        res = lifecycle.build_lifecycle({"reports": {"A": {"rdl_version": "2016"}}}, "2019", today)
+        self.assertEqual(res["rdl_schema_versions_in_estate"], {"2016": 1})
+        self.assertIn("2033", lifecycle.render_markdown(res))

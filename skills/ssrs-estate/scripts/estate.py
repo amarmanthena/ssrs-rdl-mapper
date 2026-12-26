@@ -24,6 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import dashboard  # noqa: E402
 import estate_common as ec  # noqa: E402
+import lifecycle  # noqa: E402
 import lineage  # noqa: E402
 import migration_estimate  # noqa: E402
 import query_tuning  # noqa: E402
@@ -100,6 +101,12 @@ def main(argv=None) -> int:
     li.add_argument("--impact", metavar="TABLE[.COLUMN]", help="show what reads this table or column")
     _out_args(li, ["md", "json"])
 
+    lc = sub.add_parser("lifecycle", help="Microsoft SSRS support dates, urgency for your version, migration context")
+    lc.add_argument("--map", type=Path, help="report-map.json, to count RDL schema versions in the estate")
+    lc.add_argument("--reports", type=Path, help="folder of .rdl files to map on the fly")
+    lc.add_argument("--server-version", help="your SSRS version, e.g. 2016, 2019 or 2022")
+    _out_args(lc, ["md", "json"])
+
     d = sub.add_parser("dashboard", help="every view joined in one page, plus all the files above")
     _source_args(d)
     d.add_argument("--log", nargs="+", type=Path, help="ExecutionLog3 exports")
@@ -118,7 +125,13 @@ def main(argv=None) -> int:
            getattr(args, "catalog", None), getattr(args, "sql", None), getattr(args, "perf", None),
            getattr(args, "usage", None))
     try:
-        report_map = ec.load_map(args.map, args.reports)
+        report_map = ec.load_map(args.map, args.reports) if (args.map or args.reports) else None
+        if args.command == "lifecycle":
+            res = lifecycle.build_lifecycle(report_map, args.server_version)
+            _emit(args, {"md": ("lifecycle.md", lambda: lifecycle.render_markdown(res)),
+                         "json": ("lifecycle.json", lambda: ec.dump(res))},
+                  ["md", "json"] if args.out else [args.format])
+            return 0
         if args.command == "usage":
             rows, _ = ec.read_log(args.logs)
             perf = ec.build_perf(args.logs, report_map)
