@@ -5,6 +5,8 @@ All notable changes to this project are written down here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-26
+
 ### Added
 
 - SSRS lifecycle context: `estate.py lifecycle --server-version 2019` reports Microsoft support dates, urgency and days of security updates left, RDL schema versions in the estate, and how each skill supports the migration. README now leads with the consolidation context.
