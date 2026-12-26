@@ -1,0 +1,120 @@
+{
+  "tool": "ssrs-pr-review",
+  "version": "1.0.0",
+  "summary": {
+    "reports_changed": 3,
+    "reports_added": 0,
+    "reports_removed": 0,
+    "shared_changed": 0,
+    "new_wiring": {
+      "error": 1,
+      "warning": 0,
+      "info": 0
+    },
+    "fixed_wiring": 1,
+    "new_security": {
+      "critical": 0,
+      "high": 0,
+      "medium": 1,
+      "low": 0,
+      "info": 0
+    },
+    "fixed_security": 0,
+    "retest": []
+  },
+  "reports": [
+    {
+      "report": "CustomerOrders",
+      "file": "examples/reports/CustomerOrders.rdl",
+      "status": "changed",
+      "changes": [
+        {
+          "kind": "query_changed",
+          "severity": "info",
+          "dataset": "dsCustomers",
+          "text": "Dataset `dsCustomers`: query changed.",
+          "sql_diff": [
+            "@@ -1,6 +1,7 @@",
+            "-SELECT c.CustomerID, c.CustomerName, c.Region, COUNT(o.OrderID) AS OrderCount",
+            "+SELECT c.CustomerID, c.CustomerName, c.Region, cc.Email, COUNT(o.OrderID) AS OrderCount",
+            " FROM dbo.Customers AS c",
+            " JOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID",
+            "+LEFT JOIN dbo.CustomerContacts AS cc ON cc.CustomerID = c.CustomerID",
+            " WHERE c.Region = @Region",
+            "   AND o.OrderDate >= @StartDate",
+            "-GROUP BY c.CustomerID, c.CustomerName, c.Region",
+            "+GROUP BY c.CustomerID, c.CustomerName, c.Region, cc.Email"
+          ]
+        },
+        {
+          "kind": "fields_added",
+          "severity": "info",
+          "dataset": "dsCustomers",
+          "text": "Dataset `dsCustomers`: field `Email` added."
+        },
+        {
+          "kind": "tables_added",
+          "severity": "info",
+          "text": "Now reads `dbo.CustomerContacts` (CustomerID, Email)."
+        }
+      ],
+      "contained_in": []
+    },
+    {
+      "report": "CustomerProfile",
+      "file": "examples/reports/CustomerProfile.rdl",
+      "status": "changed",
+      "changes": [
+        {
+          "kind": "parameter_added",
+          "severity": "warning",
+          "parameter": "AsOfDate",
+          "text": "Parameter `AsOfDate` added (DateTime), required with no default, so every report that links here must now pass it (CustomerOrders)."
+        }
+      ],
+      "contained_in": []
+    },
+    {
+      "report": "OrderLines",
+      "file": "examples/reports/OrderLines.rdl",
+      "status": "changed",
+      "changes": [
+        {
+          "kind": "link_parameter_added",
+          "severity": "info",
+          "text": "Subreport `srShipments` now passes `IncludeReturns` = `false`."
+        }
+      ],
+      "contained_in": [
+        "CustomerOrders"
+      ]
+    }
+  ],
+  "shared": [],
+  "new_issues": [
+    {
+      "severity": "error",
+      "report": "CustomerOrders",
+      "message": "drillthrough 'txtCustomerName' does not pass required parameter 'AsOfDate' of CustomerProfile (no default, not nullable)"
+    }
+  ],
+  "fixed_issues": [
+    {
+      "severity": "error",
+      "report": "OrderLines",
+      "message": "subreport 'srShipments' does not pass required parameter 'IncludeReturns' of LineShipments (no default, not nullable)"
+    }
+  ],
+  "new_findings": [
+    {
+      "severity": "medium",
+      "rule": "pii-column",
+      "report": "CustomerOrders",
+      "detail": "Dataset dsCustomers returns personal data field Email.",
+      "evidence": ""
+    }
+  ],
+  "fixed_findings": [],
+  "files": [],
+  "no_semantic_change": []
+}

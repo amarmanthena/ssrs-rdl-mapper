@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "ssrs-estate": {
+      "command": "python3",
+      "args": [
+        "/path/to/ssrs-rdl-mapper/skills/ssrs-mcp/scripts/mcp_server.py",
+        "--reports", "/path/to/your/reports",
+        "--log", "/path/to/execution-log.csv",
+        "--catalog", "/path/to/catalog.csv",
+        "--sql", "/path/to/procedures"
+      ]
+    }
+  }
+}

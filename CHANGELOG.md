@@ -7,6 +7,23 @@ All notable changes to this project are written down here. The format follows
 
 ### Added
 
+- `ssrs-mcp` skill: a Model Context Protocol server over stdio, standard library only and read-only, so Claude
+  Desktop, Claude Code or any MCP client can query the estate. Twelve tools: `estate_overview`, `list_reports`,
+  `get_report`, `find_reports_using`, `impact_of_change`, `trace_parameter`, `list_issues`, `security_findings`,
+  `performance`, `tuning_hints`, `usage_and_retirement` and `migration_estimate`, plus the report map, estate
+  summary and lineage as resources. Connection string logins and passwords are masked, and the estate is rebuilt
+  when an input file changes. `--call` and `--list-tools` run it without a client. Configuration examples for
+  Claude Desktop and Claude Code, and a `.mcp.json` that serves the sample estate.
+- `ssrs-pr-review` skill and a GitHub Action (`action.yml`): compares the report map before and after a pull
+  request and posts one comment, updated on every push, with what changed in parameters, datasets, SQL, fields,
+  subreport and drillthrough parameters, layout and custom code, the tables and columns now read, the wiring
+  problems and security findings the change adds or fixes, and the parent reports to retest. Handles renames
+  and files that no longer parse, keeps report content from mentioning people or injecting HTML, and can fail
+  the job on new problems with `fail-on-wiring` and `fail-on-security`. An invented sample pull request and its
+  review under `examples/pr-review/`, and a workflow that reviews report pull requests in this repository.
+- `audit_estate()` in `ssrs-security`, which lists a finding seen in both the map and the raw file once.
+- Tests for the MCP server and the pull request review (139 in total).
+
 - `ssrs-synthetic-estate` skill: seeded generator for a realistic SSRS estate, reports, shared sources, execution log and catalog, with planted security and wiring problems at realistic rates.
 
 - `ssrs-security` skill: embedded credentials, dynamic SQL, sensitive columns, risky custom code and hidden-parameter checks with redacted evidence and a `--fail-on` CI gate, example output under `examples/security/`.

@@ -12,7 +12,7 @@
 
 A Claude Agent Skill that reads SSRS report files and maps each main report to its subreports, datasets and
 queries, including exactly which parent field or parameter feeds each subreport parameter and where that value
-ends up in the child's SQL. Six more skills build on that map:
+ends up in the child's SQL. Eight more skills build on that map:
 
 | Skill | What it does | See it |
 |---|---|---|
@@ -23,6 +23,8 @@ ends up in the child's SQL. Six more skills build on that map:
 | [`ssrs-security`](skills/ssrs-security/SKILL.md) | audits the estate for embedded passwords, dynamic SQL, sensitive columns and risky custom code, with redacted evidence and a CI gate | [`examples/security`](examples/security) |
 | [`ssrs-to-dbt`](skills/ssrs-to-dbt/SKILL.md) | turns report datasets into a starter dbt project: staging models, sources, vars and tests | [`examples/dbt`](examples/dbt) |
 | [`ssrs-synthetic-estate`](skills/ssrs-synthetic-estate/SKILL.md) | generates a seeded, realistic SSRS estate with usage logs and planted problems for demos and tests | [`examples/synthetic`](examples/synthetic) |
+| [`ssrs-mcp`](skills/ssrs-mcp/SKILL.md) | an MCP server, so Claude or any agent can ask which reports use a table, what breaks if a column goes, and where a parameter flows | [`.mcp.json`](.mcp.json) |
+| [`ssrs-pr-review`](skills/ssrs-pr-review/SKILL.md) | a GitHub Action that comments on pull requests touching .rdl files with what changed, the lineage impact and new security findings | [`examples/pr-review`](examples/pr-review/output/review.md) |
 
 ```mermaid
 flowchart LR
@@ -212,6 +214,65 @@ also comes as `backlog.csv` for a tracker. See [`SKILL.md`](skills/ssrs-estate/S
 query and every option, and the [output reference](skills/ssrs-estate/reference/output-schema.md) for every
 field. The full sample output is in [`examples/estate/output`](examples/estate/output).
 
+## Ask it from Claude: the MCP server
+
+The `ssrs-mcp` skill is a Model Context Protocol server over the whole estate, so Claude Desktop, Claude Code
+or any MCP client can answer questions about your reports directly. It speaks MCP over stdio, needs no
+install beyond Python, and only reads.
+
+```bash
+claude mcp add ssrs-estate -- python3 /path/to/ssrs-rdl-mapper/skills/ssrs-mcp/scripts/mcp_server.py \
+  --reports reports --sql database/procedures
+```
+
+Open this repository in Claude Code and it offers the server from [`.mcp.json`](.mcp.json), already pointed at
+the sample estate. For Claude Desktop, copy [`claude_desktop_config.json`](skills/ssrs-mcp/examples/claude_desktop_config.json).
+Then ask:
+
+| Question | Tool | Answer on the sample |
+|---|---|---|
+| Which reports use the Orders table? | `find_reports_using` | CustomerOrders, CustomerProfile and OrderLines, through CustomerID, OrderDate and OrderID |
+| What breaks if I drop `dbo.Products.ProductName`? | `impact_of_change` | OrderLines reads it, and CustomerOrders breaks through its subreport |
+| Where does OrderLines get CustomerID? | `trace_parameter` | `Fields!CustomerID` of CustomerOrders' dsCustomers, then `dsOrderLines.@CustomerID` |
+| Why does LineShipments never run? | `trace_parameter`, `list_issues` | OrderLines passes nothing for the required IncludeReturns |
+| What's slow in CustomerOrders? | `performance`, `tuning_hints` | the OrderLines subreport runs 21 times per execution, and its procedure wraps OrderDate in `CONVERT()` |
+
+Twelve tools in all, plus the report map, estate summary and lineage as resources. Connection strings are
+masked in every answer, and the estate is rebuilt when a report file changes. See
+[`SKILL.md`](skills/ssrs-mcp/SKILL.md) for every tool and option.
+
+## Review report pull requests
+
+The `ssrs-pr-review` skill turns an .rdl change into a review a person can read. It maps the reports before and
+after, compares the two maps, and writes one pull request comment that it updates on every push. The
+repository root is a GitHub Action:
+
+```yaml
+- uses: actions/checkout@v4
+  with:
+    fetch-depth: 0
+- uses: amarmanthena/ssrs-rdl-mapper@main
+  with:
+    path: reports
+    fail-on-wiring: error
+    fail-on-security: critical
+```
+
+The job needs `pull-requests: write` to comment. [`examples/pr-review`](examples/pr-review) holds an invented
+pull request against the sample reports: it fixes the IncludeReturns link, adds a customer email column and a
+new required parameter. The [review](examples/pr-review/output/review.md) opens with:
+
+> :warning: This change adds 1 wiring error and 1 medium security finding. 3 reports changed.
+> It fixes 1 wiring problem.
+
+and then names the drillthrough that no longer passes every required parameter, the personal data field, the
+new `dbo.CustomerContacts` table, and the SQL diff. Only problems the change adds count toward
+`fail-on-*`. It also runs locally on two folders or two commits:
+
+```bash
+python skills/ssrs-pr-review/scripts/pr_review.py --git origin/main HEAD --path reports
+```
+
 ## Test it
 
 Python 3.11 or newer, standard library only.
@@ -220,14 +281,18 @@ Python 3.11 or newer, standard library only.
 python -m unittest discover -s tests -v
 ```
 
-86 tests cover every schema version, parameters, embedded and shared sources, text and procedure datasets,
+139 tests cover every schema version, parameters, embedded and shared sources, text and procedure datasets,
 calculated fields, shared datasets, subreport and drillthrough mapping, aggregate scopes, recursion, cycles,
 broken files, the layout and escaping of the visual map, and a check that the example output in the repo
 matches what the script produces. For the performance traces they also cover the documented `AdditionalInfo`
 shapes, subreport attribution, the phase split, session and shared dataset rows, escaping, and a sample log
 that regenerates byte for byte. For the estate tools they cover the SQL reader (aliases, CTEs, unions,
 subqueries, procedure bodies), every usage status, each SQL check, the estimate model and backlog, column
-lineage and impact, escaping in the dashboard, and the example output.
+lineage and impact, escaping in the dashboard, and the example output. The MCP server is tested at the
+protocol level (initialize, tools, resources, errors, batches, stdio end to end) and per tool, including
+that no password or login leaks and that a changed file is picked up. The pull request review is tested on
+the sample pull request byte for byte, on renames and unreadable files in a real git repository, on
+report content that tries to mention people or inject HTML into the comment, and on the comment poster.
 
 ## Design choices
 
@@ -279,10 +344,21 @@ skills/ssrs-estate/
   scripts/sql_scan.py         a small reader for tables, aliases and column references in T-SQL
   reference/estimate-model.md the migration scoring model
   reference/output-schema.md  every output field
+skills/ssrs-mcp/
+  SKILL.md                    instructions Claude follows
+  scripts/mcp_server.py       MCP server (stdio JSON-RPC) over the map, lineage, security and estate views
+  examples/                   Claude Desktop and Claude Code configuration
+skills/ssrs-pr-review/
+  SKILL.md                    instructions Claude follows
+  scripts/pr_review.py        before and after maps compared into a pull request review
+  scripts/post_comment.py     creates or updates the review comment
+action.yml                    the GitHub Action that runs the review
+.mcp.json                     the MCP server on the sample estate, for Claude Code
 examples/reports/             invented sample reports, shared dataset and data source
 examples/output/              the map those samples produce
 examples/perf/                an invented ExecutionLog3 export for the samples, and its traces
 examples/estate/              an invented catalog export and procedure bodies, and the estate output
+examples/pr-review/           an invented pull request against the samples, and its review
 tests/                        unittest suite
-.github/workflows/            CI on Python 3.11 and 3.13, and the Pages build of the live demo
+.github/workflows/            CI on Python 3.11 and 3.13, the Pages build of the live demo, and the RDL review
 ```

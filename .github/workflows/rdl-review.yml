@@ -1,0 +1,25 @@
+name: rdl-review
+on:
+  pull_request:
+    paths:
+      - "**/*.rdl"
+      - "**/*.rsd"
+      - "**/*.rds"
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # This repository's own action. Elsewhere: uses: amarmanthena/ssrs-rdl-mapper@main
+      - uses: ./
+        with:
+          path: examples/reports
+          fail-on-wiring: error
+          fail-on-security: critical

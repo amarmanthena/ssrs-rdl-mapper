@@ -114,6 +114,25 @@ def audit_raw(folder):
                     "Integrated security is disabled in the definition.")
     return f
 
+def audit_estate(data, folder=None):
+    """audit_map plus audit_raw on the folder, one finding per rule and report.
+
+    Raw findings name the file (OrderLines.rdl); they are folded onto the report name (OrderLines) so a
+    password seen in both the map and the file is listed once.
+    """
+    findings = audit_map(data)
+    if folder:
+        seen = {(x["rule"], x["report"].lower()) for x in findings}
+        for x in audit_raw(folder):
+            name = x["report"]
+            if name.lower().endswith(".rdl"):
+                name = name[:-4]
+            if (x["rule"], name.lower()) not in seen:
+                seen.add((x["rule"], name.lower()))
+                findings.append(dict(x, report=name))
+        findings.sort(key=lambda x: (SEV_ORDER[x["severity"]], x["report"], x["rule"]))
+    return findings
+
 def render(findings, fmt):
     counts = {s: sum(1 for x in findings if x["severity"] == s) for s in SEV_ORDER}
     if fmt == "json":

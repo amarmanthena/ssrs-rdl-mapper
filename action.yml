@@ -1,0 +1,108 @@
+name: SSRS report review
+description: >-
+  Comments on pull requests that touch SSRS .rdl, .rsd or .rds files with a plain-language review: what changed
+  in parameters, queries, fields and subreport wiring, which tables each report now reads, the wiring problems
+  and security findings the change adds or fixes, and the parent reports to retest.
+author: amarmanthena
+branding:
+  icon: file-text
+  color: green
+
+inputs:
+  path:
+    description: Folder in the repository that holds the report files.
+    default: "."
+  comment:
+    description: Post the review as a pull request comment, updated on every push ("true" or "false").
+    default: "true"
+  fail-on-wiring:
+    description: Fail the job if the change adds a wiring problem this bad or worse (error, warning, info). Empty never fails.
+    default: ""
+  fail-on-security:
+    description: Fail the job if the change adds a security finding this bad or worse (critical, high, medium, low, info). Empty never fails.
+    default: ""
+  base:
+    description: Commit to compare against. Defaults to the pull request's base commit.
+    default: ""
+  head:
+    description: Commit to review. Defaults to the pull request's head commit.
+    default: ""
+  title:
+    description: Heading of the comment.
+    default: SSRS report review
+  python-version:
+    description: Python version to run the review with (3.11 or newer).
+    default: "3.13"
+  token:
+    description: Token used to post the comment. Needs pull-requests write permission.
+    default: ${{ github.token }}
+
+outputs:
+  new-wiring-problems:
+    description: Number of wiring errors and warnings the change adds.
+    value: ${{ steps.review.outputs.new-wiring }}
+  new-security-findings:
+    description: Number of security findings the change adds, info notes left out.
+    value: ${{ steps.review.outputs.new-security }}
+  review:
+    description: Path of review.md.
+    value: ${{ steps.review.outputs.review }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - id: review
+      shell: bash
+      env:
+        REVIEW_PATH: ${{ inputs.path }}
+        REVIEW_TITLE: ${{ inputs.title }}
+        FAIL_WIRING: ${{ inputs.fail-on-wiring }}
+        FAIL_SECURITY: ${{ inputs.fail-on-security }}
+        BASE_SHA: ${{ inputs.base || github.event.pull_request.base.sha }}
+        HEAD_SHA: ${{ inputs.head || github.event.pull_request.head.sha || github.sha }}
+        SCRIPTS: ${{ github.action_path }}/skills/ssrs-pr-review/scripts
+      run: |
+        set -euo pipefail
+        if [ -z "$BASE_SHA" ]; then
+          echo "::error::No base commit. Run this on pull_request events or set the base input."
+          exit 2
+        fi
+        for sha in "$BASE_SHA" "$HEAD_SHA"; do
+          git cat-file -e "$sha^{commit}" 2>/dev/null || git fetch --no-tags --quiet origin "$sha"
+        done
+        out="$RUNNER_TEMP/ssrs-review"
+        args=(--git "$BASE_SHA" "$HEAD_SHA" --path "$REVIEW_PATH" --title "$REVIEW_TITLE" --out "$out")
+        [ -n "$FAIL_WIRING" ] && args+=(--fail-on-wiring "$FAIL_WIRING")
+        [ -n "$FAIL_SECURITY" ] && args+=(--fail-on-security "$FAIL_SECURITY")
+        status=0
+        python -I "$SCRIPTS/pr_review.py" "${args[@]}" || status=$?
+        if [ "$status" -gt 1 ]; then exit "$status"; fi
+        cat "$out/review.md" >> "$GITHUB_STEP_SUMMARY"
+        python -I - "$out/review.json" >> "$GITHUB_OUTPUT" <<'PY'
+        import json, sys
+        s = json.load(open(sys.argv[1]))["summary"]
+        print(f"new-wiring={s['new_wiring']['error'] + s['new_wiring']['warning']}")
+        print(f"new-security={sum(n for lvl, n in s['new_security'].items() if lvl != 'info')}")
+        PY
+        echo "review=$out/review.md" >> "$GITHUB_OUTPUT"
+        echo "status=$status" >> "$GITHUB_OUTPUT"
+
+    - if: inputs.comment == 'true' && github.event.pull_request.number
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.token }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        REPO: ${{ github.repository }}
+        SCRIPTS: ${{ github.action_path }}/skills/ssrs-pr-review/scripts
+        REVIEW: ${{ steps.review.outputs.review }}
+      run: python -I "$SCRIPTS/post_comment.py" --repo "$REPO" --pr "$PR_NUMBER" --body "$REVIEW"
+
+    - if: steps.review.outputs.status == '1'
+      shell: bash
+      run: |
+        echo "::error::The change adds problems at or above the fail-on level; see the review."
+        exit 1
