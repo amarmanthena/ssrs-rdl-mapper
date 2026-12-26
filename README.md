@@ -4,8 +4,11 @@
 [![live demo](https://img.shields.io/badge/report%20map-live%20demo-2e7d32)](https://amarmanthena.github.io/ssrs-rdl-mapper/)
 [![performance demo](https://img.shields.io/badge/performance-live%20demo-2e7d32)](https://amarmanthena.github.io/ssrs-rdl-mapper/perf/)
 [![estate dashboard](https://img.shields.io/badge/estate%20dashboard-live%20demo-2e7d32)](https://amarmanthena.github.io/ssrs-rdl-mapper/estate/)
+[![playground](https://img.shields.io/badge/playground-drop%20your%20RDL-38bdf8)](https://amarmanthena.github.io/ssrs-rdl-mapper/playground/)
 [![release](https://img.shields.io/github/v/release/amarmanthena/ssrs-rdl-mapper)](https://github.com/amarmanthena/ssrs-rdl-mapper/releases)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+**Try it now:** [drop your own .rdl files into the playground](https://amarmanthena.github.io/ssrs-rdl-mapper/playground/). Parsing runs entirely in your browser; no file is uploaded.
 
 A Claude Agent Skill that reads SSRS report files and maps each main report to its subreports, datasets and
 queries, including exactly which parent field or parameter feeds each subreport parameter and where that value

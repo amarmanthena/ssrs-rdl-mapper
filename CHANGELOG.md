@@ -7,6 +7,8 @@ All notable changes to this project are written down here. The format follows
 
 ### Added
 
+- Browser playground at `playground/`, published to GitHub Pages: drop .rdl files to map parameters, datasets, queries, subreport links, layout, expressions and custom code, with issue checks and a JSON download. Parsing is client-side only; no file leaves the browser.
+
 - `ssrs-to-bi` skill: converts a report map into a conversion plan and starter artefacts for Power BI (TMDL model, report spec and paginated compatibility checklist), Tableau (`.tds` data sources and workbook spec) and Looker (LookML model and views), with example output under `examples/conversion/`.
 - Tests for the conversion skill (40 in total).
 - Layout and custom code extraction in the mapper: report items (tablix columns, row and column

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SSRS RDL playground: map reports in your browser</title>
+<meta name="description" content="Drop SSRS .rdl files and see parameters, datasets, queries, subreports, layout and custom code. Everything runs locally in your browser; no file is uploaded.">
+<style>
+:root{--bg:#0f172a;--panel:#1e293b;--line:#334155;--text:#e2e8f0;--muted:#94a3b8;--accent:#38bdf8;--warn:#fbbf24;--bad:#f87171;--ok:#34d399}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--text)}
+header,main{max-width:1100px;margin:0 auto;padding:20px}
+h1{font-size:26px;margin:0 0 6px}.sub{color:var(--muted);margin:0 0 18px}
+#drop{border:2px dashed var(--line);border-radius:14px;padding:38px 20px;text-align:center;background:var(--panel);cursor:pointer}
+#drop.over{border-color:var(--accent)}#drop strong{color:var(--accent)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+button{background:var(--accent);color:#082f49;border:0;border-radius:8px;padding:9px 16px;font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:16px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card b{font-size:24px;display:block}.card span{color:var(--muted);font-size:13px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 0;overflow-x:auto}
+h2{font-size:18px;margin:0 0 10px}table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted)}code{color:var(--accent)}pre{white-space:pre-wrap;font-size:13px;color:var(--muted)}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:1px 9px;margin:2px;font-size:12px}
+.warn{color:var(--warn)}.bad{color:var(--bad)}.ok{color:var(--ok)}a{color:var(--accent)}
+svg text{fill:var(--text);font-size:12px}svg .edge{stroke:var(--muted);fill:none;marker-end:url(#arrow)}
+</style>
+</head>
+<body>
+<header>
+<h1>SSRS RDL playground</h1>
+<p class="sub">Drop <code>.rdl</code> files to map parameters, datasets, queries, subreports, layout, expressions and custom code.
+<strong>Everything runs in your browser. No file is uploaded anywhere.</strong>
+Full estate analysis: <a href="https://github.com/amarmanthena/ssrs-rdl-mapper">ssrs-rdl-mapper on GitHub</a>.</p>
+<div id="drop" tabindex="0">
+<p><strong>Drop .rdl files here</strong> or click to choose. Add the whole report folder for subreport links.</p>
+<input id="files" type="file" accept=".rdl,.rsd,.rds,.xml" multiple hidden>
+</div>
+<div class="row">
+<button id="sample" class="ghost" type="button">Load sample reports</button>
+<button id="download" type="button" hidden>Download report-map.json</button>
+<button id="clear" class="ghost" type="button" hidden>Clear</button>
+</div>
+<div id="out"></div>
+</header>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const kids=(el,name)=>[...el.children].filter(c=>c.localName===name);
+const kid=(el,name)=>kids(el,name)[0]||null;
+const deep=(el,name)=>[...el.getElementsByTagName("*")].filter(c=>c.localName===name);
+const text=(el,name)=>{const k=el&&kid(el,name);return k?k.textContent.trim():"";};
+const ITEMS=["Tablix","Chart","Textbox","Image","Rectangle","Line","Subreport","Map","GaugePanel","List","Table","Matrix"];
+
+function parseReport(name,xml){
+  const doc=new DOMParser().parseFromString(xml,"application/xml");
+  if(doc.querySelector("parsererror"))throw new Error(name+": not valid XML");
+  const root=doc.documentElement;
+  const params=deep(root,"ReportParameter").map(p=>({
+    name:p.getAttribute("Name"),type:text(p,"DataType"),
+    prompt:text(p,"Prompt"),hidden:text(p,"Hidden")==="true",
+    multi:text(p,"MultiValue")==="true",
+    required:!kid(p,"DefaultValue")&&text(p,"Nullable")!=="true"&&text(p,"AllowBlank")!=="true"}));
+  const datasets=deep(root,"DataSet").map(d=>{
+    const q=kid(d,"Query");
+    return{name:d.getAttribute("Name"),source:q?text(q,"DataSourceName"):"",
+      shared:q?text(q,"SharedDataSetReference"):"",
+      command:q?text(q,"CommandText"):"",type:q?text(q,"CommandType")||"Text":""};
+  });
+  const sources=deep(root,"DataSource").map(d=>({name:d.getAttribute("Name"),
+    shared:text(d,"DataSourceReference"),
+    provider:text(kid(d,"ConnectionProperties")||d,"DataProvider")}));
+  const items=[];
+  for(const t of ITEMS)for(const el of deep(root,t))
+    items.push({name:el.getAttribute("Name")||"",type:t.toLowerCase(),
+      dataset:text(el,"DataSetName")});
+  const subreports=deep(root,"Subreport").map(s=>({item:s.getAttribute("Name")||"",
+    target:text(s,"ReportName"),
+    passes:deep(s,"Parameter").map(p=>p.getAttribute("Name"))}));
+  const drill=deep(root,"Drillthrough").map(d=>({target:text(d,"ReportName"),
+    passes:deep(d,"Parameter").map(p=>p.getAttribute("Name"))}));
+  const exprs=new Set();
+  for(const el of root.getElementsByTagName("*")){
+    const v=el.children.length===0?el.textContent.trim():"";
+    if(v.startsWith("="))exprs.add(v);
+  }
+  const kinds={};
+  for(const e of exprs){
+    const k=/Code\./.test(e)?"custom_code":/Fields!/.test(e)?"field":
+      /Parameters!/.test(e)?"parameter":/\b(Sum|Count|Avg|Min|Max|CountDistinct)\s*\(/.test(e)?"aggregate":
+      /Globals!/.test(e)?"global":/ReportItems!/.test(e)?"report_item":
+      /\bIIf\s*\(/.test(e)?"conditional":"other";
+    kinds[k]=(kinds[k]||0)+1;
+  }
+  const code=text(root,"Code");
+  const functions=[...code.matchAll(/^\s*(?:Public\s+|Private\s+)?(?:Function|Sub)\s+(\w+)\s*\(([^)]*)\)/gim)]
+    .map(m=>m[1]+"("+m[2].trim()+")");
+  const counts={};for(const i of items)counts[i.type]=(counts[i.type]||0)+1;
+  return{name:name.replace(/\.(rdl|rsd|rds|xml)$/i,""),file:name,parameters:params,
+    datasets,data_sources:sources,layout:{item_counts:counts,items},
+    subreports,drillthrough:drill,
+    expressions:{total:exprs.size,by_kind:kinds},
+    custom_code:{present:!!code,lines:code?code.split("\n").length:0,functions}};
+}
+
+let reports=[];
+function issues(){
+  const names=new Set(reports.map(r=>r.name.toLowerCase()));
+  const byName=Object.fromEntries(reports.map(r=>[r.name.toLowerCase(),r]));
+  const out=[];
+  for(const r of reports)for(const link of[...r.subreports,...r.drillthrough]){
+    const target=(link.target||"").split("/").pop().toLowerCase();
+    if(!target)continue;
+    if(!names.has(target)){out.push({level:"error",msg:r.name+" links to "+link.target+", which was not in the dropped files"});continue;}
+    const child=byName[target];
+    for(const p of child.parameters.filter(p=>p.required))
+      if(!link.passes.includes(p.name))
+        out.push({level:"error",msg:r.name+" does not pass required parameter "+p.name+" to "+child.name});
+    for(const p of link.passes)
+      if(!child.parameters.some(cp=>cp.name===p))
+        out.push({level:"warning",msg:r.name+" passes "+p+" to "+child.name+", which has no such parameter"});
+  }
+  for(const r of reports)for(const d of r.datasets)
+    if(/=\s*"/.test(d.command)||/"\s*&/.test(d.command))
+      out.push({level:"warning",msg:r.name+" dataset "+d.name+" builds its query with an expression (dynamic SQL)"});
+  return out;
+}
+
+function graph(){
+  const nodes=reports.map((r,i)=>({r,x:20,y:20+i*64}));
+  const pos=Object.fromEntries(nodes.map(n=>[n.r.name.toLowerCase(),n]));
+  const h=Math.max(120,nodes.length*64+20);let edges="";
+  for(const n of nodes)for(const link of[...n.r.subreports,...n.r.drillthrough]){
+    const t=pos[(link.target||"").split("/").pop().toLowerCase()];if(!t)continue;
+    edges+='<path class="edge" d="M210 '+(n.y+18)+' C 320 '+(n.y+18)+', 320 '+(t.y+18)+', 438 '+(t.y+18)+'"/>';
+  }
+  const boxes=nodes.map(n=>
+    '<g><rect x="'+n.x+'" y="'+n.y+'" width="190" height="36" rx="8" fill="#1e293b" stroke="#38bdf8"/>'+
+    '<text x="'+(n.x+12)+'" y="'+(n.y+23)+'">'+esc(n.r.name)+'</text>'+
+    '<rect x="440" y="'+n.y+'" width="190" height="36" rx="8" fill="#1e293b" stroke="#334155"/>'+
+    '<text x="452" y="'+(n.y+23)+'">'+esc(n.r.name)+'</text></g>').join("");
+  return '<svg width="660" height="'+h+'" role="img" aria-label="Subreport links">'+
+    '<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0 0L7 3L0 6z" fill="#94a3b8"/></marker></defs>'+
+    edges+boxes+"</svg>";
+}
+
+function render(){
+  const out=$("#out");
+  $("#download").hidden=$("#clear").hidden=!reports.length;
+  if(!reports.length){out.innerHTML="";return;}
+  const tot=k=>reports.reduce((a,r)=>a+k(r),0);
+  const iss=issues();
+  let html='<div class="cards">'+
+    [[reports.length,"reports"],[tot(r=>r.datasets.length),"datasets"],
+     [tot(r=>r.subreports.length+r.drillthrough.length),"subreport + drillthrough links"],
+     [tot(r=>Object.values(r.layout.item_counts).reduce((a,b)=>a+b,0)),"layout items"],
+     [tot(r=>r.expressions.total),"expressions"],
+     [tot(r=>r.custom_code.present?1:0),"reports with custom code"],
+     [iss.filter(i=>i.level==="error").length,"errors"],
+     [iss.filter(i=>i.level==="warning").length,"warnings"]]
+     .map(([n,l])=>'<div class="card"><b>'+n+'</b><span>'+l+"</span></div>").join("")+"</div>";
+  if(iss.length)html+="<section><h2>Issues</h2>"+iss.map(i=>
+    '<p class="'+(i.level==="error"?"bad":"warn")+'">'+esc(i.level)+": "+esc(i.msg)+"</p>").join("")+"</section>";
+  html+="<section><h2>Subreport and drillthrough links</h2>"+graph()+"</section>";
+  for(const r of reports){
+    html+="<section><h2>"+esc(r.name)+"</h2>";
+    html+="<p>"+Object.entries(r.layout.item_counts).map(([t,n])=>'<span class="tag">'+esc(t)+" "+n+"</span>").join("")+
+      Object.entries(r.expressions.by_kind).map(([t,n])=>'<span class="tag">'+esc(t)+" expr "+n+"</span>").join("")+"</p>";
+    if(r.custom_code.present)html+='<p class="warn">Custom VB code: '+r.custom_code.lines+" lines, "+
+      esc(r.custom_code.functions.join(", ")||"no functions found")+"</p>";
+    if(r.parameters.length)html+="<table><tr><th>Parameter</th><th>Type</th><th>Notes</th></tr>"+
+      r.parameters.map(p=>"<tr><td>"+esc(p.name)+"</td><td>"+esc(p.type)+"</td><td>"+
+        [p.required?"required":"",p.hidden?"hidden":"",p.multi?"multi-value":"",esc(p.prompt)].filter(Boolean).join(", ")+"</td></tr>").join("")+"</table>";
+    for(const d of r.datasets)
+      html+="<h3>Dataset "+esc(d.name)+"</h3><pre>"+esc(d.shared?"Shared dataset: "+d.shared:d.command||"(no command text)")+"</pre>";
+    const links=[...r.subreports.map(s=>["subreport",s]),...r.drillthrough.map(s=>["drillthrough",s])];
+    if(links.length)html+="<table><tr><th>Link</th><th>Target</th><th>Passes</th></tr>"+
+      links.map(([k,l])=>"<tr><td>"+k+"</td><td>"+esc(l.target)+"</td><td>"+esc(l.passes.join(", "))+"</td></tr>").join("")+"</table>";
+    html+="</section>";
+  }
+  out.innerHTML=html;
+}
+
+async function addFiles(fileList){
+  const errors=[];
+  for(const f of fileList){
+    try{reports.push(parseReport(f.name,await f.text()));}
+    catch(e){errors.push(e.message);}
+  }
+  reports.sort((a,b)=>a.name.localeCompare(b.name));
+  render();
+  if(errors.length)alert(errors.join("\n"));
+}
+const drop=$("#drop"),input=$("#files");
+drop.addEventListener("click",()=>input.click());
+input.addEventListener("change",()=>addFiles(input.files));
+for(const ev of["dragover","dragenter"])drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over");});
+for(const ev of["dragleave","drop"])drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("over");});
+drop.addEventListener("drop",e=>addFiles(e.dataTransfer.files));
+$("#clear").addEventListener("click",()=>{reports=[];render();});
+$("#download").addEventListener("click",()=>{
+  const blob=new Blob([JSON.stringify({generated_by:"ssrs-rdl-mapper playground",reports,issues:issues()},null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="report-map.json";a.click();
+  URL.revokeObjectURL(a.href);
+});
+$("#sample").addEventListener("click",async()=>{
+  const base="https://raw.githubusercontent.com/amarmanthena/ssrs-rdl-mapper/main/examples/reports/";
+  const names=["CustomerOrders.rdl","CustomerProfile.rdl","OrderLines.rdl","LineShipments.rdl","ReportFooter.rdl"];
+  reports=[];
+  for(const n of names){
+    const res=await fetch(base+n);
+    if(res.ok)reports.push(parseReport(n,await res.text()));
+  }
+  reports.sort((a,b)=>a.name.localeCompare(b.name));render();
+});
+</script>
+</body>
+</html>
