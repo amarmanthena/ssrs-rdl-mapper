@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<SharedDataSet xmlns="http://schemas.microsoft.com/sqlserver/reporting/2010/01/shareddatasetdefinition"
+               xmlns:rd="http://schemas.microsoft.com/SQLServer/reporting/reportdesigner">
+  <DataSet Name="RegionList">
+    <Query>
+      <DataSourceReference>SalesDW</DataSourceReference>
+      <CommandText>SELECT RegionCode, RegionName FROM ref.Regions WHERE IsActive = 1 ORDER BY RegionName</CommandText>
+    </Query>
+    <Fields>
+      <Field Name="RegionCode"><DataField>RegionCode</DataField></Field>
+      <Field Name="RegionName"><DataField>RegionName</DataField></Field>
+    </Fields>
+  </DataSet>
+</SharedDataSet>

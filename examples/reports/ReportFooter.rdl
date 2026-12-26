@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sample report for ssrs-rdl-mapper. Invented data, trimmed to the parts the mapper reads. -->
+<Report xmlns="http://schemas.microsoft.com/sqlserver/reporting/2008/01/reportdefinition"
+        xmlns:rd="http://schemas.microsoft.com/SQLServer/reporting/reportdesigner">
+  <ReportParameters>
+    <ReportParameter Name="ReportTitle">
+      <DataType>String</DataType>
+      <Prompt>Title</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="RunAt">
+      <DataType>DateTime</DataType>
+      <Nullable>true</Nullable>
+      <Prompt>Run at</Prompt>
+    </ReportParameter>
+  </ReportParameters>
+  <Body>
+    <ReportItems>
+      <Textbox Name="txtFooter">
+        <Paragraphs><Paragraph><TextRuns><TextRun><Value>=Parameters!ReportTitle.Value &amp; " | " &amp; Parameters!RunAt.Value</Value></TextRun></TextRuns></Paragraph></Paragraphs>
+      </Textbox>
+    </ReportItems>
+    <Height>0.3in</Height>
+  </Body>
+  <Width>8in</Width>
+</Report>

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sample report for ssrs-rdl-mapper. Invented data, trimmed to the parts the mapper reads. -->
+<Report xmlns="http://schemas.microsoft.com/sqlserver/reporting/2008/01/reportdefinition"
+        xmlns:rd="http://schemas.microsoft.com/SQLServer/reporting/reportdesigner">
+  <DataSources>
+    <DataSource Name="SalesDW">
+      <DataSourceReference>SalesDW</DataSourceReference>
+    </DataSource>
+  </DataSources>
+  <DataSets>
+    <DataSet Name="dsShipments">
+      <Query>
+        <DataSourceName>SalesDW</DataSourceName>
+        <QueryParameters>
+          <QueryParameter Name="@OrderID"><Value>=Parameters!OrderID.Value</Value></QueryParameter>
+          <QueryParameter Name="@LineNumber"><Value>=Parameters!LineNumber.Value</Value></QueryParameter>
+          <QueryParameter Name="@IncludeReturns"><Value>=Parameters!IncludeReturns.Value</Value></QueryParameter>
+        </QueryParameters>
+        <CommandText>-- shipments for one order line
+SELECT s.ShipmentID, s.ShippedOn, k.CarrierName, s.IsReturn
+FROM dbo.Shipments s
+LEFT JOIN dbo.Carriers k ON k.CarrierID = s.CarrierID
+WHERE s.OrderID = @OrderID
+  AND s.LineNumber = @LineNumber
+  AND (@IncludeReturns = 1 OR s.IsReturn = 0)</CommandText>
+      </Query>
+      <Fields>
+        <Field Name="ShipmentID"><DataField>ShipmentID</DataField></Field>
+        <Field Name="ShippedOn"><DataField>ShippedOn</DataField></Field>
+        <Field Name="CarrierName"><DataField>CarrierName</DataField></Field>
+        <Field Name="IsReturn"><DataField>IsReturn</DataField></Field>
+      </Fields>
+    </DataSet>
+  </DataSets>
+  <ReportParameters>
+    <ReportParameter Name="OrderID">
+      <DataType>Integer</DataType>
+      <Prompt>Order</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="LineNumber">
+      <DataType>Integer</DataType>
+      <Prompt>Line</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="IncludeReturns">
+      <DataType>Boolean</DataType>
+      <Prompt>Include returns</Prompt>
+    </ReportParameter>
+  </ReportParameters>
+  <Body>
+    <ReportItems>
+      <Tablix Name="tblShipments">
+        <DataSetName>dsShipments</DataSetName>
+      </Tablix>
+    </ReportItems>
+    <Height>1in</Height>
+  </Body>
+  <Width>6in</Width>
+</Report>

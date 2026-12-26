@@ -1,0 +1,16 @@
+flowchart LR
+    r_customerorders["CustomerOrders<br/>RDL 2016"]
+    r_customerprofile["CustomerProfile<br/>RDL 2016"]
+    r_lineshipments["LineShipments<br/>RDL 2008"]
+    r_orderlines["OrderLines<br/>RDL 2010"]
+    r_reportfooter["ReportFooter<br/>RDL 2008"]
+    r_customerorders --- d_customerorders_dscustomers[("dsCustomers<br/>text")]
+    r_customerorders --- d_customerorders_dsregions[("dsRegions<br/>shared: /Shared Datasets/RegionList")]
+    r_customerorders -.->|"CustomerID = Fields!CustomerID (dsCustomers)"| r_customerprofile
+    r_customerorders -->|"CustomerID = Fields!CustomerID (dsCustomers)<br/>Region = Parameters!Region<br/>StartDate = Parameters!StartDate"| r_orderlines
+    r_customerorders -->|"ReportTitle = #quot;Customer Orders#quot;<br/>RunAt = Globals!ExecutionTime"| r_reportfooter
+    r_customerprofile --- d_customerprofile_dsprofile[("dsProfile<br/>reporting.usp_CustomerProfile")]
+    r_lineshipments --- d_lineshipments_dsshipments[("dsShipments<br/>text")]
+    r_orderlines --- d_orderlines_dsorderlines[("dsOrderLines<br/>dbo.usp_GetOrderLines")]
+    r_orderlines -->|"OrderID = Fields!OrderID (dsOrderLines)<br/>LineNumber = Fields!LineNumber (dsOrderLines)"| r_lineshipments
+    classDef missing fill:#fdd,stroke:#c00

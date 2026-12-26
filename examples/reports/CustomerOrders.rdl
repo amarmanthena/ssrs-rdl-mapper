@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sample report for ssrs-rdl-mapper. Invented data, trimmed to the parts the mapper reads. -->
+<Report xmlns="http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition"
+        xmlns:rd="http://schemas.microsoft.com/SQLServer/reporting/reportdesigner">
+  <DataSources>
+    <DataSource Name="SalesDW">
+      <DataSourceReference>/Data Sources/SalesDW</DataSourceReference>
+      <rd:DataSourceID>7d1c1e0a-0000-4000-8000-000000000001</rd:DataSourceID>
+    </DataSource>
+  </DataSources>
+  <DataSets>
+    <DataSet Name="dsCustomers">
+      <Query>
+        <DataSourceName>SalesDW</DataSourceName>
+        <QueryParameters>
+          <QueryParameter Name="@Region">
+            <Value>=Parameters!Region.Value</Value>
+          </QueryParameter>
+          <QueryParameter Name="@StartDate">
+            <Value>=Parameters!StartDate.Value</Value>
+          </QueryParameter>
+        </QueryParameters>
+        <CommandText>SELECT c.CustomerID, c.CustomerName, c.Region, COUNT(o.OrderID) AS OrderCount
+FROM dbo.Customers AS c
+JOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID
+WHERE c.Region = @Region
+  AND o.OrderDate &gt;= @StartDate
+GROUP BY c.CustomerID, c.CustomerName, c.Region</CommandText>
+      </Query>
+      <Fields>
+        <Field Name="CustomerID"><DataField>CustomerID</DataField><rd:TypeName>System.Int32</rd:TypeName></Field>
+        <Field Name="CustomerName"><DataField>CustomerName</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="Region"><DataField>Region</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="OrderCount"><DataField>OrderCount</DataField><rd:TypeName>System.Int32</rd:TypeName></Field>
+      </Fields>
+    </DataSet>
+    <DataSet Name="dsRegions">
+      <SharedDataSet>
+        <SharedDataSetReference>/Shared Datasets/RegionList</SharedDataSetReference>
+      </SharedDataSet>
+      <Fields>
+        <Field Name="RegionCode"><DataField>RegionCode</DataField></Field>
+        <Field Name="RegionName"><DataField>RegionName</DataField></Field>
+      </Fields>
+    </DataSet>
+  </DataSets>
+  <ReportParameters>
+    <ReportParameter Name="Region">
+      <DataType>String</DataType>
+      <Prompt>Region</Prompt>
+      <ValidValues>
+        <DataSetReference>
+          <DataSetName>dsRegions</DataSetName>
+          <ValueField>RegionCode</ValueField>
+          <LabelField>RegionName</LabelField>
+        </DataSetReference>
+      </ValidValues>
+    </ReportParameter>
+    <ReportParameter Name="StartDate">
+      <DataType>DateTime</DataType>
+      <DefaultValue><Values><Value>=DateAdd("m", -3, Today())</Value></Values></DefaultValue>
+      <Prompt>Orders since</Prompt>
+    </ReportParameter>
+  </ReportParameters>
+  <ReportSections>
+    <ReportSection>
+      <Body>
+        <ReportItems>
+          <Tablix Name="tblCustomers">
+            <TablixBody>
+              <TablixRows>
+                <TablixRow>
+                  <TablixCells>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="txtCustomerName">
+                          <Paragraphs><Paragraph><TextRuns><TextRun><Value>=Fields!CustomerName.Value</Value></TextRun></TextRuns></Paragraph></Paragraphs>
+                          <ActionInfo>
+                            <Actions>
+                              <Action>
+                                <Drillthrough>
+                                  <ReportName>CustomerProfile</ReportName>
+                                  <Parameters>
+                                    <Parameter Name="CustomerID"><Value>=Fields!CustomerID.Value</Value></Parameter>
+                                  </Parameters>
+                                </Drillthrough>
+                              </Action>
+                            </Actions>
+                          </ActionInfo>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Subreport Name="srOrderLines">
+                          <ReportName>OrderLines</ReportName>
+                          <Parameters>
+                            <Parameter Name="CustomerID"><Value>=Fields!CustomerID.Value</Value></Parameter>
+                            <Parameter Name="Region"><Value>=Parameters!Region.Value</Value></Parameter>
+                            <Parameter Name="StartDate"><Value>=Parameters!StartDate.Value</Value></Parameter>
+                          </Parameters>
+                        </Subreport>
+                      </CellContents>
+                    </TablixCell>
+                  </TablixCells>
+                </TablixRow>
+              </TablixRows>
+            </TablixBody>
+            <DataSetName>dsCustomers</DataSetName>
+          </Tablix>
+          <Subreport Name="srFooter">
+            <ReportName>/Shared/ReportFooter</ReportName>
+            <Parameters>
+              <Parameter Name="ReportTitle"><Value>Customer Orders</Value></Parameter>
+              <Parameter Name="RunAt"><Value>=Globals!ExecutionTime</Value></Parameter>
+            </Parameters>
+          </Subreport>
+        </ReportItems>
+        <Height>4in</Height>
+      </Body>
+      <Width>8in</Width>
+      <Page><PageHeight>11in</PageHeight><PageWidth>8.5in</PageWidth></Page>
+    </ReportSection>
+  </ReportSections>
+</Report>

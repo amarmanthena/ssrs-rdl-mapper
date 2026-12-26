@@ -1,0 +1,816 @@
+{
+  "tool": "ssrs-rdl-mapper",
+  "version": "1.0.0",
+  "summary": {
+    "reports": 5,
+    "datasets": 5,
+    "subreport_links": 3,
+    "drillthrough_links": 1,
+    "shared_datasets": 1,
+    "shared_data_sources": 1,
+    "errors": 1,
+    "warnings": 0
+  },
+  "hierarchy": [
+    {
+      "report": "CustomerOrders",
+      "via": null,
+      "children": [
+        {
+          "report": "OrderLines",
+          "via": "srOrderLines",
+          "children": [
+            {
+              "report": "LineShipments",
+              "via": "srShipments",
+              "children": []
+            }
+          ]
+        },
+        {
+          "report": "ReportFooter",
+          "via": "srFooter",
+          "children": []
+        }
+      ]
+    },
+    {
+      "report": "CustomerProfile",
+      "via": null,
+      "children": []
+    }
+  ],
+  "reports": {
+    "CustomerOrders": {
+      "name": "CustomerOrders",
+      "file": "CustomerOrders.rdl",
+      "rdl_version": "2016",
+      "namespace": "http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition",
+      "parameters": [
+        {
+          "name": "Region",
+          "data_type": "String",
+          "prompt": "Region",
+          "nullable": false,
+          "allow_blank": false,
+          "multi_value": false,
+          "hidden": false,
+          "default": null,
+          "valid_values": {
+            "dataset": "dsRegions",
+            "value_field": "RegionCode",
+            "label_field": "RegionName"
+          },
+          "required": true
+        },
+        {
+          "name": "StartDate",
+          "data_type": "DateTime",
+          "prompt": "Orders since",
+          "nullable": false,
+          "allow_blank": false,
+          "multi_value": false,
+          "hidden": false,
+          "default": {
+            "values": [
+              "=DateAdd(\"m\", -3, Today())"
+            ]
+          },
+          "valid_values": null,
+          "required": false
+        }
+      ],
+      "data_sources": [
+        {
+          "name": "SalesDW",
+          "kind": "shared",
+          "reference": "/Data Sources/SalesDW",
+          "resolved": true,
+          "provider": "SQL",
+          "connect_string": "Data Source=sql-dw.example.local;Initial Catalog=SalesDW"
+        }
+      ],
+      "datasets": [
+        {
+          "name": "dsCustomers",
+          "kind": "embedded",
+          "data_source": "SalesDW",
+          "command_type": "Text",
+          "command_text": "SELECT c.CustomerID, c.CustomerName, c.Region, COUNT(o.OrderID) AS OrderCount\nFROM dbo.Customers AS c\nJOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID\nWHERE c.Region = @Region\n  AND o.OrderDate >= @StartDate\nGROUP BY c.CustomerID, c.CustomerName, c.Region",
+          "dynamic_query": false,
+          "query_parameters": [
+            {
+              "name": "@Region",
+              "value": "=Parameters!Region.Value",
+              "from_parameters": [
+                "Region"
+              ]
+            },
+            {
+              "name": "@StartDate",
+              "value": "=Parameters!StartDate.Value",
+              "from_parameters": [
+                "StartDate"
+              ]
+            }
+          ],
+          "objects": [
+            "dbo.Customers",
+            "dbo.Orders"
+          ],
+          "fields": [
+            {
+              "name": "CustomerID",
+              "data_field": "CustomerID",
+              "calculated": null,
+              "type": "System.Int32"
+            },
+            {
+              "name": "CustomerName",
+              "data_field": "CustomerName",
+              "calculated": null,
+              "type": "System.String"
+            },
+            {
+              "name": "Region",
+              "data_field": "Region",
+              "calculated": null,
+              "type": "System.String"
+            },
+            {
+              "name": "OrderCount",
+              "data_field": "OrderCount",
+              "calculated": null,
+              "type": "System.Int32"
+            }
+          ]
+        },
+        {
+          "name": "dsRegions",
+          "kind": "shared",
+          "reference": "/Shared Datasets/RegionList",
+          "query_parameters": [],
+          "resolved": true,
+          "data_source": "SalesDW",
+          "command_type": "Text",
+          "command_text": "SELECT RegionCode, RegionName FROM ref.Regions WHERE IsActive = 1 ORDER BY RegionName",
+          "dynamic_query": false,
+          "objects": [
+            "ref.Regions"
+          ],
+          "shared_parameters": [],
+          "fields": [
+            {
+              "name": "RegionCode",
+              "data_field": "RegionCode",
+              "calculated": null,
+              "type": null
+            },
+            {
+              "name": "RegionName",
+              "data_field": "RegionName",
+              "calculated": null,
+              "type": null
+            }
+          ]
+        }
+      ],
+      "links": [
+        {
+          "type": "drillthrough",
+          "item": "txtCustomerName",
+          "target": "CustomerProfile",
+          "region": "tblCustomers",
+          "dataset": "dsCustomers",
+          "parameters": [
+            {
+              "name": "CustomerID",
+              "value": "=Fields!CustomerID.Value",
+              "source": {
+                "kind": "field",
+                "value": "=Fields!CustomerID.Value",
+                "refs": [
+                  {
+                    "collection": "Fields",
+                    "name": "CustomerID",
+                    "property": "Value"
+                  }
+                ]
+              },
+              "omitted": false,
+              "from": {
+                "kind": "field",
+                "dataset": "dsCustomers",
+                "field": "CustomerID"
+              },
+              "child_uses": [
+                "dsProfile.@CustomerID"
+              ]
+            }
+          ],
+          "resolved_report": "CustomerProfile"
+        },
+        {
+          "type": "subreport",
+          "item": "srOrderLines",
+          "target": "OrderLines",
+          "region": "tblCustomers",
+          "dataset": "dsCustomers",
+          "parameters": [
+            {
+              "name": "CustomerID",
+              "value": "=Fields!CustomerID.Value",
+              "source": {
+                "kind": "field",
+                "value": "=Fields!CustomerID.Value",
+                "refs": [
+                  {
+                    "collection": "Fields",
+                    "name": "CustomerID",
+                    "property": "Value"
+                  }
+                ]
+              },
+              "omitted": false,
+              "from": {
+                "kind": "field",
+                "dataset": "dsCustomers",
+                "field": "CustomerID"
+              },
+              "child_uses": [
+                "dsOrderLines.@CustomerID"
+              ]
+            },
+            {
+              "name": "Region",
+              "value": "=Parameters!Region.Value",
+              "source": {
+                "kind": "parameter",
+                "value": "=Parameters!Region.Value",
+                "refs": [
+                  {
+                    "collection": "Parameters",
+                    "name": "Region",
+                    "property": "Value"
+                  }
+                ]
+              },
+              "omitted": false,
+              "from": {
+                "kind": "parameter",
+                "parameter": "Region"
+              },
+              "child_uses": []
+            },
+            {
+              "name": "StartDate",
+              "value": "=Parameters!StartDate.Value",
+              "source": {
+                "kind": "parameter",
+                "value": "=Parameters!StartDate.Value",
+                "refs": [
+                  {
+                    "collection": "Parameters",
+                    "name": "StartDate",
+                    "property": "Value"
+                  }
+                ]
+              },
+              "omitted": false,
+              "from": {
+                "kind": "parameter",
+                "parameter": "StartDate"
+              },
+              "child_uses": [
+                "dsOrderLines.@StartDate"
+              ]
+            }
+          ],
+          "resolved_report": "OrderLines"
+        },
+        {
+          "type": "subreport",
+          "item": "srFooter",
+          "target": "/Shared/ReportFooter",
+          "region": null,
+          "dataset": null,
+          "parameters": [
+            {
+              "name": "ReportTitle",
+              "value": "Customer Orders",
+              "source": {
+                "kind": "constant",
+                "value": "Customer Orders",
+                "refs": []
+              },
+              "omitted": false,
+              "from": {
+                "kind": "constant",
+                "value": "Customer Orders"
+              },
+              "child_uses": [
+                "layout or default expressions"
+              ]
+            },
+            {
+              "name": "RunAt",
+              "value": "=Globals!ExecutionTime",
+              "source": {
+                "kind": "global",
+                "value": "=Globals!ExecutionTime",
+                "refs": [
+                  {
+                    "collection": "Globals",
+                    "name": "ExecutionTime",
+                    "property": null
+                  }
+                ]
+              },
+              "omitted": false,
+              "from": {
+                "kind": "global",
+                "name": "Globals!ExecutionTime"
+              },
+              "child_uses": [
+                "layout or default expressions"
+              ]
+            }
+          ],
+          "resolved_report": "ReportFooter"
+        }
+      ],
+      "parameter_refs": [
+        "Region",
+        "StartDate"
+      ]
+    },
+    "CustomerProfile": {
+      "name": "CustomerProfile",
+      "file": "CustomerProfile.rdl",
+      "rdl_version": "2016",
+      "namespace": "http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition",
+      "parameters": [
+        {
+          "name": "CustomerID",
+          "data_type": "Integer",
+          "prompt": "Customer",
+          "nullable": false,
+          "allow_blank": false,
+          "multi_value": false,
+          "hidden": false,
+          "default": null,
+          "valid_values": null,
+          "required": true
+        }
+      ],
+      "data_sources": [
+        {
+          "name": "SalesDW",
+          "kind": "shared",
+          "reference": "/Data Sources/SalesDW",
+          "resolved": true,
+          "provider": "SQL",
+          "connect_string": "Data Source=sql-dw.example.local;Initial Catalog=SalesDW"
+        }
+      ],
+      "datasets": [
+        {
+          "name": "dsProfile",
+          "kind": "embedded",
+          "data_source": "SalesDW",
+          "command_type": "StoredProcedure",
+          "command_text": "reporting.usp_CustomerProfile",
+          "dynamic_query": false,
+          "query_parameters": [
+            {
+              "name": "@CustomerID",
+              "value": "=Parameters!CustomerID.Value",
+              "from_parameters": [
+                "CustomerID"
+              ]
+            }
+          ],
+          "objects": [
+            "reporting.usp_CustomerProfile"
+          ],
+          "fields": [
+            {
+              "name": "CustomerName",
+              "data_field": "CustomerName",
+              "calculated": null,
+              "type": null
+            },
+            {
+              "name": "LifetimeValue",
+              "data_field": "LifetimeValue",
+              "calculated": null,
+              "type": null
+            },
+            {
+              "name": "FirstOrderDate",
+              "data_field": "FirstOrderDate",
+              "calculated": null,
+              "type": null
+            }
+          ]
+        }
+      ],
+      "links": [],
+      "parameter_refs": [
+        "CustomerID"
+      ]
+    },
+    "LineShipments": {
+      "name": "LineShipments",
+      "file": "LineShipments.rdl",
+      "rdl_version": "2008",
+      "namespace": "http://schemas.microsoft.com/sqlserver/reporting/2008/01/reportdefinition",
+      "parameters": [
+        {
+          "name": "OrderID",
+          "data_type": "Integer",
+          "prompt": "Order",
+          "nullable": false,
+          "allow_blank": false,
+          "multi_value": false,
+          "hidden": false,
+          "default": null,
+          "valid_values": null,
+          "required": true
+        },
+        {
+          "name": "LineNumber",
+          "data_type": "Integer",
+          "prompt": "Line",
+          "nullable": false,
+          "allow_blank": false,
+          "multi_value": false,
+          "hidden": false,
+          "default": null,
+          "valid_values": null,
+          "required": true
+        },
+        {
+          "name": "IncludeReturns",
+          "data_type": "Boolean",
+          "prompt": "Include returns",
+          "nullable": false,
+          "allow_blank": false,
+          "multi_value": false,
+          "hidden": false,
+          "default": null,
+          "valid_values": null,
+          "required": true
+        }
+      ],
+      "data_sources": [
+        {
+          "name": "SalesDW",
+          "kind": "shared",
+          "reference": "SalesDW",
+          "resolved": true,
+          "provider": "SQL",
+          "connect_string": "Data Source=sql-dw.example.local;Initial Catalog=SalesDW"
+        }
+      ],
+      "datasets": [
+        {
+          "name": "dsShipments",
+          "kind": "embedded",
+          "data_source": "SalesDW",
+          "command_type": "Text",
+          "command_text": "-- shipments for one order line\nSELECT s.ShipmentID, s.ShippedOn, k.CarrierName, s.IsReturn\nFROM dbo.Shipments s\nLEFT JOIN dbo.Carriers k ON k.CarrierID = s.CarrierID\nWHERE s.OrderID = @OrderID\n  AND s.LineNumber = @LineNumber\n  AND (@IncludeReturns = 1 OR s.IsReturn = 0)",
+          "dynamic_query": false,
+          "query_parameters": [
+            {
+              "name": "@OrderID",
+              "value": "=Parameters!OrderID.Value",
+              "from_parameters": [
+                "OrderID"
+              ]
+            },
+            {
+              "name": "@LineNumber",
+              "value": "=Parameters!LineNumber.Value",
+              "from_parameters": [
+                "LineNumber"
+              ]
+            },
+            {
+              "name": "@IncludeReturns",
+              "value": "=Parameters!IncludeReturns.Value",
+              "from_parameters": [
+                "IncludeReturns"
+              ]
+            }
+          ],
+          "objects": [
+            "dbo.Shipments",
+            "dbo.Carriers"
+          ],
+          "fields": [
+            {
+              "name": "ShipmentID",
+              "data_field": "ShipmentID",
+              "calculated": null,
+              "type": null
+            },
+            {
+              "name": "ShippedOn",
+              "data_field": "ShippedOn",
+              "calculated": null,
+              "type": null
+            },
+            {
+              "name": "CarrierName",
+              "data_field": "CarrierName",
+              "calculated": null,
+              "type": null
+            },
+            {
+              "name": "IsReturn",
+              "data_field": "IsReturn",
+              "calculated": null,
+              "type": null
+            }
+          ]
+        }
+      ],
+      "links": [],
+      "parameter_refs": [
+        "IncludeReturns",
+        "LineNumber",
+        "OrderID"
+      ]
+    },
+    "OrderLines": {
+      "name": "OrderLines",
+      "file": "OrderLines.rdl",
+      "rdl_version": "2010",
+      "namespace": "http://schemas.microsoft.com/sqlserver/reporting/2010/01/reportdefinition",
+      "parameters": [
+        {
+          "name": "CustomerID",
+          "data_type": "Integer",
+          "prompt": "Customer",
+          "nullable": false,
+          "allow_blank": false,
+          "multi_value": false,
+          "hidden": true,
+          "default": null,
+          "valid_values": null,
+          "required": true
+        },
+        {
+          "name": "Region",
+          "data_type": "String",
+          "prompt": "Region",
+          "nullable": true,
+          "allow_blank": false,
+          "multi_value": false,
+          "hidden": true,
+          "default": null,
+          "valid_values": null,
+          "required": false
+        },
+        {
+          "name": "StartDate",
+          "data_type": "DateTime",
+          "prompt": "Orders since",
+          "nullable": false,
+          "allow_blank": false,
+          "multi_value": false,
+          "hidden": true,
+          "default": null,
+          "valid_values": null,
+          "required": true
+        }
+      ],
+      "data_sources": [
+        {
+          "name": "OrdersDb",
+          "kind": "embedded",
+          "provider": "SQL",
+          "connect_string": "Data Source=sql-orders.example.local;Initial Catalog=Orders;User ID=report_reader;Password=***",
+          "integrated_security": false
+        }
+      ],
+      "datasets": [
+        {
+          "name": "dsOrderLines",
+          "kind": "embedded",
+          "data_source": "OrdersDb",
+          "command_type": "StoredProcedure",
+          "command_text": "dbo.usp_GetOrderLines",
+          "dynamic_query": false,
+          "query_parameters": [
+            {
+              "name": "@CustomerID",
+              "value": "=Parameters!CustomerID.Value",
+              "from_parameters": [
+                "CustomerID"
+              ]
+            },
+            {
+              "name": "@StartDate",
+              "value": "=Parameters!StartDate.Value",
+              "from_parameters": [
+                "StartDate"
+              ]
+            }
+          ],
+          "objects": [
+            "dbo.usp_GetOrderLines"
+          ],
+          "fields": [
+            {
+              "name": "OrderID",
+              "data_field": "OrderID",
+              "calculated": null,
+              "type": "System.Int32"
+            },
+            {
+              "name": "LineNumber",
+              "data_field": "LineNumber",
+              "calculated": null,
+              "type": "System.Int16"
+            },
+            {
+              "name": "ProductName",
+              "data_field": "ProductName",
+              "calculated": null,
+              "type": "System.String"
+            },
+            {
+              "name": "Quantity",
+              "data_field": "Quantity",
+              "calculated": null,
+              "type": "System.Int32"
+            },
+            {
+              "name": "UnitPrice",
+              "data_field": "UnitPrice",
+              "calculated": null,
+              "type": "System.Decimal"
+            },
+            {
+              "name": "LineTotal",
+              "data_field": null,
+              "calculated": "=Fields!Quantity.Value * Fields!UnitPrice.Value",
+              "type": null
+            }
+          ]
+        }
+      ],
+      "links": [
+        {
+          "type": "subreport",
+          "item": "srShipments",
+          "target": "LineShipments",
+          "region": "tblLines",
+          "dataset": "dsOrderLines",
+          "parameters": [
+            {
+              "name": "OrderID",
+              "value": "=Fields!OrderID.Value",
+              "source": {
+                "kind": "field",
+                "value": "=Fields!OrderID.Value",
+                "refs": [
+                  {
+                    "collection": "Fields",
+                    "name": "OrderID",
+                    "property": "Value"
+                  }
+                ]
+              },
+              "omitted": false,
+              "from": {
+                "kind": "field",
+                "dataset": "dsOrderLines",
+                "field": "OrderID"
+              },
+              "child_uses": [
+                "dsShipments.@OrderID"
+              ]
+            },
+            {
+              "name": "LineNumber",
+              "value": "=Fields!LineNumber.Value",
+              "source": {
+                "kind": "field",
+                "value": "=Fields!LineNumber.Value",
+                "refs": [
+                  {
+                    "collection": "Fields",
+                    "name": "LineNumber",
+                    "property": "Value"
+                  }
+                ]
+              },
+              "omitted": false,
+              "from": {
+                "kind": "field",
+                "dataset": "dsOrderLines",
+                "field": "LineNumber"
+              },
+              "child_uses": [
+                "dsShipments.@LineNumber"
+              ]
+            }
+          ],
+          "resolved_report": "LineShipments"
+        }
+      ],
+      "parameter_refs": [
+        "CustomerID",
+        "StartDate"
+      ]
+    },
+    "ReportFooter": {
+      "name": "ReportFooter",
+      "file": "ReportFooter.rdl",
+      "rdl_version": "2008",
+      "namespace": "http://schemas.microsoft.com/sqlserver/reporting/2008/01/reportdefinition",
+      "parameters": [
+        {
+          "name": "ReportTitle",
+          "data_type": "String",
+          "prompt": "Title",
+          "nullable": false,
+          "allow_blank": false,
+          "multi_value": false,
+          "hidden": false,
+          "default": null,
+          "valid_values": null,
+          "required": true
+        },
+        {
+          "name": "RunAt",
+          "data_type": "DateTime",
+          "prompt": "Run at",
+          "nullable": true,
+          "allow_blank": false,
+          "multi_value": false,
+          "hidden": false,
+          "default": null,
+          "valid_values": null,
+          "required": false
+        }
+      ],
+      "data_sources": [],
+      "datasets": [],
+      "links": [],
+      "parameter_refs": [
+        "ReportTitle",
+        "RunAt"
+      ]
+    }
+  },
+  "shared_datasets": {
+    "RegionList": {
+      "name": "RegionList",
+      "fields": [
+        {
+          "name": "RegionCode",
+          "data_field": "RegionCode",
+          "calculated": null,
+          "type": null
+        },
+        {
+          "name": "RegionName",
+          "data_field": "RegionName",
+          "calculated": null,
+          "type": null
+        }
+      ],
+      "data_source": "SalesDW",
+      "command_type": "Text",
+      "command_text": "SELECT RegionCode, RegionName FROM ref.Regions WHERE IsActive = 1 ORDER BY RegionName",
+      "dynamic_query": false,
+      "query_parameters": [],
+      "objects": [
+        "ref.Regions"
+      ]
+    }
+  },
+  "shared_data_sources": {
+    "SalesDW": {
+      "name": "SalesDW",
+      "provider": "SQL",
+      "connect_string": "Data Source=sql-dw.example.local;Initial Catalog=SalesDW"
+    }
+  },
+  "issues": [
+    {
+      "severity": "error",
+      "report": "OrderLines",
+      "message": "subreport 'srShipments' does not pass required parameter 'IncludeReturns' of LineShipments (no default, not nullable)"
+    },
+    {
+      "severity": "info",
+      "report": "CustomerOrders",
+      "message": "subreport 'srOrderLines' passes 'Region', but OrderLines never uses it"
+    }
+  ]
+}
