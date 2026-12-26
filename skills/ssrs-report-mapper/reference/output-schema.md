@@ -29,6 +29,15 @@ shared_data_sources{} parsed .rds files
 issues[]             severity error|warning|info, report, message
 ```
 
+## The visual map
+
+`report-map.svg` and `report-map.html` draw the same model. Columns are subreport depth from the top-level
+reports; each report is drawn once, the first time a walk reaches it, and a missing target gets a red dashed
+card. Arrow labels read `child parameter ← source` (`Fields!X`, `Parameters!X`, a constant, a global or
+`expr(...)`), and required child parameters that aren't passed are added in red as `X ← not passed`. Solid
+arrows are subreports, dashed ones drillthroughs, and red ones links with an error. In the HTML page, each
+report and arrow opens a panel with the same details as the Markdown file.
+
 ## What the checks mean
 
 | Severity | Check |

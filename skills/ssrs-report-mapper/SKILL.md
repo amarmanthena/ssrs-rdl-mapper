@@ -21,12 +21,13 @@ the XML by hand.
    python scripts/rdl_map.py path/to/reports --out map/
    ```
 
-   This writes `map/report-map.json`, `map/report-map.md` and `map/report-map.mmd`. Useful options:
+   This writes `map/report-map.json`, `map/report-map.md`, `map/report-map.mmd`, `map/report-map.svg` (a
+   picture of the map) and `map/report-map.html` (an interactive map to open in a browser). Useful options:
 
    | Option | Use it to |
    |---|---|
    | `--root CustomerOrders` | start the hierarchy at one report (repeatable) instead of every top-level report |
-   | `--format json` | print one format to stdout instead of writing files |
+   | `--format json` | print one format to stdout instead of writing files (also md, mermaid, svg, html) |
    | `--diagram reports` | leave datasets out of the Mermaid diagram when there are many |
    | `--strict` | exit with code 1 if any error is found (for CI) |
 
@@ -41,7 +42,8 @@ the XML by hand.
      `child_uses` (the child's dataset query parameters it ends up in).
    - *Which reports use procedure or table Z?* Search every dataset's `objects` and `command_text`.
    - *Will anything break?* Report the `issues`, errors first.
-   - *Show me a diagram.* Give the Markdown file's Mermaid block, or `report-map.mmd`.
+   - *Show me a diagram.* Point to `report-map.html` for a clickable map, or `report-map.svg` for a picture.
+     Give the Markdown file's Mermaid block, or `report-map.mmd`, where Mermaid renders.
 
 ## Be careful with
 

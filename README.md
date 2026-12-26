@@ -1,6 +1,7 @@
 # ssrs-rdl-mapper
 
 [![ci](https://github.com/amarmanthena/ssrs-rdl-mapper/actions/workflows/ci.yml/badge.svg)](https://github.com/amarmanthena/ssrs-rdl-mapper/actions/workflows/ci.yml)
+[![live demo](https://img.shields.io/badge/report%20map-live%20demo-2e7d32)](https://amarmanthena.github.io/ssrs-rdl-mapper/)
 [![release](https://img.shields.io/github/v/release/amarmanthena/ssrs-rdl-mapper)](https://github.com/amarmanthena/ssrs-rdl-mapper/releases)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -14,8 +15,23 @@ flowchart LR
     B --> C["report-map.json<br/>full model"]
     B --> D["report-map.md<br/>tables per report"]
     B --> E["report-map.mmd<br/>dependency diagram"]
+    B --> G["report-map.html<br/>interactive map"]
     C & D & E --> F["Claude answers:<br/>what runs, what flows where,<br/>what will break"]
 ```
+
+## See it
+
+[![Report map of the sample reports: CustomerOrders feeds OrderLines, ReportFooter and a drillthrough to CustomerProfile, and OrderLines feeds LineShipments with one required parameter missing](examples/output/report-map.svg)](https://amarmanthena.github.io/ssrs-rdl-mapper/)
+
+**[Open the live demo](https://amarmanthena.github.io/ssrs-rdl-mapper/)** to click through it. Each card is a
+report with its datasets, and each arrow is a subreport or drillthrough, labelled with what the parent passes:
+`CustomerID ← Fields!CustomerID` means the child's `CustomerID` parameter gets the `CustomerID` field of the row
+it repeats over. Arrows leave from the dataset row they repeat over. Click a report for its parameters, data
+sources, SQL and tables, or an arrow for the full parameter mapping and where each value lands in the child's
+queries. Broken links and missing required parameters show in red.
+
+The page is a single HTML file with no outside scripts or fonts, so you can generate the same map for your own
+reports and open it offline. GitHub Pages rebuilds the demo from `examples/reports` on every push.
 
 ## Why this exists
 
@@ -71,8 +87,8 @@ The samples include one deliberate mistake, which the mapper catches:
 
 > error: subreport 'srShipments' does not pass required parameter 'IncludeReturns' of LineShipments
 
-The full output is in [`examples/output/report-map.md`](examples/output/report-map.md), with the JSON and
-the Mermaid diagram beside it.
+The full output is in [`examples/output/report-map.md`](examples/output/report-map.md), with the JSON, the
+Mermaid diagram, the SVG picture and the interactive HTML map beside it.
 
 ## Use it as a skill
 
@@ -92,7 +108,8 @@ It also works on its own as a command-line tool:
 | Option | Use it to |
 |---|---|
 | `--root NAME` | start the hierarchy at one report (repeatable) |
-| `--format json\|md\|mermaid` | print one format to stdout |
+| `--format json\|md\|mermaid\|svg\|html` | print one format to stdout |
+| `--title TEXT` | set the heading of the HTML map |
 | `--diagram reports` | leave datasets out of the diagram |
 | `--strict` | exit 1 on any error, for a CI gate on a reports repo |
 
@@ -104,9 +121,10 @@ Python 3.11 or newer, standard library only.
 python -m unittest discover -s tests -v
 ```
 
-27 tests cover every schema version, parameters, embedded and shared sources, text and procedure datasets,
+35 tests cover every schema version, parameters, embedded and shared sources, text and procedure datasets,
 calculated fields, shared datasets, subreport and drillthrough mapping, aggregate scopes, recursion, cycles,
-broken files, and a check that the example output in the repo matches what the script produces.
+broken files, the layout and escaping of the visual map, and a check that the example output in the repo
+matches what the script produces.
 
 ## Design choices
 
@@ -116,6 +134,9 @@ broken files, and a check that the example output in the repo matches what the s
   version, and the version is recorded from the root namespace.
 - **Safe by default.** Files that declare a DTD or entities are refused, connection string passwords are
   masked, and report content is treated as data in the skill instructions.
+- **A picture you can trust.** The SVG and HTML are drawn from the same model as the JSON, laid out
+  left to right by subreport depth, with every report content string escaped. No JavaScript library or
+  graph engine is needed, and the page works offline.
 - **Script for facts, model for answers.** The script produces a complete, deterministic map. Claude uses it
   to answer the actual question instead of reading XML.
 
@@ -132,9 +153,10 @@ broken files, and a check that the example output in the repo matches what the s
 ```
 skills/ssrs-report-mapper/
   SKILL.md                    instructions Claude follows
-  scripts/rdl_map.py          the parser and renderers
+  scripts/rdl_map.py          the parser and renderers (JSON, Markdown, Mermaid, SVG, HTML)
   reference/output-schema.md  every output field and check
 examples/reports/             invented sample reports, shared dataset and data source
 examples/output/              the map those samples produce
 tests/                        unittest suite
+.github/workflows/            CI on Python 3.11 and 3.13, and the Pages build of the live demo
 ```

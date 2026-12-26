@@ -3,24 +3,28 @@
 
 Reads a folder of .rdl report files (plus optional .rsd shared datasets and .rds
 shared data sources), follows every Subreport item and drillthrough action, and
-writes the result as JSON, Markdown and a Mermaid diagram.
+writes the result as JSON, Markdown, a Mermaid diagram, an SVG picture and an
+interactive HTML page.
 
 Standard library only. Supports RDL 2005, 2008, 2010 and 2016 namespaces.
 
 Usage:
     python rdl_map.py PATH [PATH ...] [--root NAME] [--out DIR]
-                      [--format all|json|md|mermaid] [--diagram full|reports]
+                      [--format all|json|md|mermaid|svg|html] [--diagram full|reports]
+                      [--title TEXT] [--strict]
 """
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-TOOL_VERSION = "1.0.0"
+TOOL_VERSION = "1.1.0"
+REPO_URL = "https://github.com/amarmanthena/ssrs-rdl-mapper"
 
 RDL_VERSIONS = {
     "http://schemas.microsoft.com/sqlserver/reporting/2005/01/reportdefinition": "2005",
@@ -704,16 +708,530 @@ def render_markdown(result: dict, include_datasets: bool = True) -> str:
     return "\n".join(out).rstrip() + "\n"
 
 
+# --------------------------------------------------------------------------- visual map (SVG + HTML)
+
+CARD_W, HEAD_H, ROW_H, COL_GAP, ROW_GAP, MARGIN = 230, 46, 26, 380, 36, 40
+LABEL_CHARS = 32
+
+
+def _h(text) -> str:
+    return html.escape("" if text is None else str(text), quote=True)
+
+
+def _clip(text: str, limit: int) -> str:
+    return text if len(text) <= limit else text[: limit - 1] + "\u2026"
+
+
+def _ds_kind(ds: dict) -> str:
+    if ds["kind"] == "shared":
+        return "shared"
+    return {"StoredProcedure": "proc", "TableDirect": "table"}.get(ds.get("command_type"), "sql")
+
+
+def _link_issues(rpt_name: str, link: dict, issues: list) -> list[dict]:
+    prefix = f"{link['type']} '{link['item']}'"
+    return [i for i in issues if i["report"] == rpt_name and i["message"].startswith(prefix)]
+
+
+def _arrow_text(p: dict) -> str:
+    src = p["from"]
+    if src["kind"] == "field":
+        right = f"Fields!{src['field']}"
+    elif src["kind"] == "expression":
+        right = "expr(" + ", ".join(src["refs"]) + ")" if src["refs"] else "expression"
+    else:
+        right = _from_text(src)
+    return f"{p['name']} \u2190 {right}"
+
+
+def _plural(n: int, word: str) -> str:
+    return f"{n} {word}" + ("" if n == 1 else "s")
+
+
+def _link_order(rpt: dict) -> list[dict]:
+    """Subreports first, ordered by the dataset row they repeat over (report-level ones on top), then drillthroughs.
+
+    Laying children out in this order keeps arrows from the same card from crossing.
+    """
+    rows = [d["name"] for d in rpt["datasets"]]
+    return sorted(rpt["links"], key=lambda l: (l["type"] != "subreport",
+                                               rows.index(l["dataset"]) if l["dataset"] in rows else -1))
+
+
+def _not_passed(link: dict, reports: dict) -> list[str]:
+    child = reports.get(link["resolved_report"] or "")
+    if not child:
+        return []
+    passed = {p["name"] for p in link["parameters"] if not p["omitted"]}
+    return [cp["name"] for cp in child["parameters"] if cp["required"] and cp["name"] not in passed]
+
+
+def layout_map(result: dict) -> dict:
+    """Place every report (and every missing target) on a left-to-right grid of columns.
+
+    Columns follow link depth from the top-level reports. A report is placed once, the first time a walk
+    reaches it, so shared subreports and cycles don't repeat. Returns nodes and edges with coordinates.
+    """
+    reports = result["reports"]
+    issues = result["issues"]
+    nodes, edges, col_bottom = {}, [], {}
+
+    def height(name):
+        rpt = reports.get(name)
+        return HEAD_H + (ROW_H * len(rpt["datasets"]) + 8 if rpt and rpt["datasets"] else 0)
+
+    def place(key, col, y_min):
+        top = max(y_min, col_bottom.get(col, MARGIN + 30))
+        nodes[key]["x"] = MARGIN + col * (CARD_W + COL_GAP)
+        nodes[key]["y"] = top
+        nodes[key]["col"] = col
+        col_bottom[col] = top + nodes[key]["h"] + ROW_GAP
+
+    def visit(name, col, y_cursor):
+        """Place name and everything it links to that isn't placed yet. Returns the next free y."""
+        rpt = reports[name]
+        nodes[name] = {"id": f"n{len(nodes)}", "name": name, "missing": False, "h": height(name),
+                       "errors": sum(1 for i in issues if i["report"] == name and i["severity"] == "error"),
+                       "warnings": sum(1 for i in issues if i["report"] == name and i["severity"] == "warning")}
+        ordered = _link_order(rpt)
+        start, cursor, placed_kids = y_cursor, y_cursor, []
+        for link in ordered:
+            target = link["resolved_report"]
+            key = target if target else "?" + (link["target"] or "unknown")
+            if key in nodes:
+                continue
+            if target:
+                cursor = visit(target, col + 1, cursor)
+            else:
+                nodes[key] = {"id": f"n{len(nodes)}", "name": link["target"] or "(no name)", "missing": True,
+                              "h": HEAD_H, "errors": 0, "warnings": 0}
+                place(key, col + 1, cursor)
+                cursor = nodes[key]["y"] + HEAD_H + ROW_GAP
+            placed_kids.append(key)
+        if placed_kids:
+            first, last = nodes[placed_kids[0]], nodes[placed_kids[-1]]
+            centre = (first["y"] + last["y"] + last["h"]) / 2
+            place(name, col, max(start, round(centre - nodes[name]["h"] / 2)))
+        else:
+            place(name, col, start)
+        return max(cursor, col_bottom[col])
+
+    y = MARGIN + 30
+    for root in result["hierarchy"]:
+        if root["report"] not in nodes:
+            y = visit(root["report"], 0, y)
+    for name in reports:
+        if name not in nodes:
+            y = visit(name, 0, y)
+
+    incoming = {}
+    for name, rpt in reports.items():
+        src = nodes[name]
+        rows = [d["name"] for d in rpt["datasets"]]
+        for link in _link_order(rpt):
+            key = link["resolved_report"] or "?" + (link["target"] or "unknown")
+            dst = nodes[key]
+            row = rows.index(link["dataset"]) if link["dataset"] in rows else None
+            sy = src["y"] + (HEAD_H + ROW_H * row + ROW_H / 2 + 4 if row is not None else HEAD_H / 2)
+            lane = incoming.get(key, 0)
+            incoming[key] = lane + 1
+            found = _link_issues(name, link, issues)
+            edges.append({
+                "id": f"e{len(edges)}", "source": name, "target": key, "link": link,
+                "sx": src["x"] + CARD_W, "sy": sy, "tx": dst["x"], "ty": dst["y"] + HEAD_H / 2 + lane * 6,
+                "lane": lane, "error": dst["missing"] or any(i["severity"] == "error" for i in found),
+                "issues": found,
+                "labels": [_clip(_arrow_text(p), LABEL_CHARS) for p in link["parameters"] if not p["omitted"]],
+                "not_passed": [_clip(f"{n} \u2190 not passed", LABEL_CHARS) for n in _not_passed(link, reports)],
+            })
+    width = max((n["x"] + CARD_W for n in nodes.values()), default=CARD_W) + MARGIN
+    height_ = max((n["y"] + n["h"] for n in nodes.values()), default=HEAD_H) + MARGIN
+    return {"nodes": nodes, "edges": edges, "width": width, "height": height_}
+
+
+SVG_STYLE = """
+.bg{fill:#ffffff}
+.card rect.body{fill:#ffffff;stroke:#5b6b82;stroke-width:1.2}
+.card rect.head{fill:#eef3fb}
+.card.root rect.head{fill:#dbe7fb}
+.card.missing rect.body{fill:#fff4f4;stroke:#c62828;stroke-dasharray:6 4}
+.card.missing rect.head{fill:#fde3e3}
+.card.has-error rect.body{stroke:#c62828;stroke-width:2}
+.name{font:600 14px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;fill:#1b2533}
+.sub{font:11px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;fill:#5b6b82}
+.ds{font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#1b2533}
+.dskind{font:10px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;fill:#5b6b82}
+.rowline{stroke:#e3e8ef}
+.badge{fill:#c62828}
+.badge-text{font:700 11px system-ui,sans-serif;fill:#fff}
+.edge path.hit{fill:none;stroke:transparent;stroke-width:14}
+.edge path.line{fill:none;stroke:#3d6fb6;stroke-width:1.6}
+.edge.drillthrough path.line{stroke:#7a5cb8;stroke-dasharray:6 4}
+.edge.error path.line{stroke:#c62828;stroke-width:2}
+.edge rect.lbl{fill:#ffffff;stroke:#c9d3e0}
+.edge.error rect.lbl{fill:#fff4f4;stroke:#e8a5a5}
+.edge text{font:11px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#1b2533}
+.edge text.missing{fill:#c62828;font-weight:700}
+.edge text.kind{font:italic 10px system-ui,sans-serif;fill:#5b6b82}
+.legend text{font:11px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;fill:#5b6b82}
+"""
+
+
+def _edge_svg(e: dict) -> list[str]:
+    sx, sy, tx, ty = e["sx"], e["sy"], e["tx"], e["ty"]
+    if tx > sx:
+        bend = sx + 100
+        d = f"M{sx:.0f},{sy:.0f} C{sx + 55:.0f},{sy:.0f} {sx + 55:.0f},{ty:.0f} {bend:.0f},{ty:.0f} L{tx - 2:.0f},{ty:.0f}"
+        lx, ly = (bend + tx) / 2, ty
+    else:  # cycle or link back to an earlier column
+        d = f"M{sx:.0f},{sy:.0f} C{sx + 160:.0f},{sy:.0f} {tx - 160:.0f},{ty:.0f} {tx - 2:.0f},{ty:.0f}"
+        lx, ly = (sx + tx) / 2 + 80, (sy + ty) / 2
+    link = e["link"]
+    cls = f"edge {link['type']}" + (" error" if e["error"] else "")
+    title = f"{link['type']} {link['item']} \u2192 {link['resolved_report'] or (link['target'] or '?') + ' (not found)'}"
+    out = [f'<g class="{cls}" id="{e["id"]}" data-detail="d-{e["id"]}" data-ends="{e["src_id"]} {e["dst_id"]}"'
+           f' tabindex="0" role="button" aria-label="{_h(title)}">',
+           f"<title>{_h(title)}</title>",
+           f'<path class="hit" d="{d}"/>',
+           f'<path class="line" d="{d}" marker-end="url(#{"arrow-err" if e["error"] else "arrow"})"/>']
+    lines = e["labels"]
+    kind = f"{link['type']} {link['item']}"
+    if not lines and not e["not_passed"]:
+        lines = ["no parameters"]
+    rows = 1 + len(lines) + len(e["not_passed"])
+    w = max(len(s) for s in lines + e["not_passed"] + [kind]) * 6.7 + 14
+    h = rows * 14 + 8
+    x0, y0 = lx - w / 2, ly - h / 2
+    out.append(f'<rect class="lbl" x="{x0:.0f}" y="{y0:.0f}" width="{w:.0f}" height="{h:.0f}" rx="4"/>')
+    y = y0 + 15
+    out.append(f'<text class="kind" x="{x0 + 7:.0f}" y="{y:.0f}">{_h(_clip(kind, LABEL_CHARS + 6))}</text>')
+    y += 14
+    for s in lines:
+        out.append(f'<text x="{x0 + 7:.0f}" y="{y:.0f}">{_h(s)}</text>')
+        y += 14
+    for s in e["not_passed"]:
+        out.append(f'<text class="missing" x="{x0 + 7:.0f}" y="{y:.0f}">{_h(s)}</text>')
+        y += 14
+    out.append("</g>")
+    return out
+
+
+def render_svg(result: dict, interactive: bool = False) -> str:
+    """A self-contained SVG of reports, their datasets and the parameters passed along each link."""
+    lay = layout_map(result)
+    nodes, edges = lay["nodes"], lay["edges"]
+    roots = {n["report"] for n in result["hierarchy"]}
+    for e in edges:
+        e["src_id"], e["dst_id"] = nodes[e["source"]]["id"], nodes[e["target"]]["id"]
+    W, H = lay["width"], lay["height"]
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W:.0f} {H:.0f}" width="{W:.0f}" height="{H:.0f}"'
+           f' role="img" aria-label="SSRS report map">',
+           "<title>SSRS report map</title>", f"<style>{SVG_STYLE}</style>",
+           "<defs>",
+           '<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">'
+           '<path d="M0,0 L10,5 L0,10 z" fill="#3d6fb6"/></marker>',
+           '<marker id="arrow-err" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">'
+           '<path d="M0,0 L10,5 L0,10 z" fill="#c62828"/></marker>',
+           "</defs>",
+           f'<rect class="bg" x="0" y="0" width="{W:.0f}" height="{H:.0f}"/>']
+    # legend
+    lx = MARGIN
+    out.append(f'<g class="legend" transform="translate({lx},{MARGIN - 18})">')
+    out.append('<line x1="0" y1="0" x2="30" y2="0" stroke="#3d6fb6" stroke-width="1.6"/><text x="36" y="4">subreport</text>')
+    out.append('<line x1="110" y1="0" x2="140" y2="0" stroke="#7a5cb8" stroke-width="1.6" stroke-dasharray="6 4"/>'
+               '<text x="146" y="4">drillthrough</text>')
+    out.append('<line x1="232" y1="0" x2="262" y2="0" stroke="#c62828" stroke-width="2"/>'
+               '<text x="268" y="4">broken link or missing parameter</text>')
+    out.append('<text x="470" y="4">labels read: child parameter \u2190 where the parent gets it</text>')
+    out.append("</g>")
+    for e in edges:
+        out.extend(_edge_svg(e))
+    for key, n in nodes.items():
+        x, y, h = n["x"], n["y"], n["h"]
+        cls = "card" + (" missing" if n["missing"] else "") + (" root" if key in roots else "") + \
+              (" has-error" if n["errors"] else "")
+        extra = f' data-detail="d-{n["id"]}" tabindex="0" role="button" aria-label="{_h(n["name"])}"'
+        out.append(f'<g class="{cls}" id="{n["id"]}"{extra}>')
+        if n["missing"]:
+            out.append(f"<title>{_h(n['name'])}: not found in the scanned files</title>")
+            sub = "not found in scanned files"
+        else:
+            rpt = result["reports"][key]
+            out.append(f"<title>{_h(rpt['name'])} ({_h(rpt['file'])})</title>")
+            sub = f"RDL {rpt['rdl_version']} \u00b7 {_plural(len(rpt['parameters']), 'parameter')}" + \
+                  (" \u00b7 main report" if key in roots else "")
+        out.append(f'<rect class="body" x="{x}" y="{y}" width="{CARD_W}" height="{h}" rx="8"/>')
+        out.append(f'<rect class="head" x="{x + 1}" y="{y + 1}" width="{CARD_W - 2}" height="{HEAD_H - 2}" rx="7"/>')
+        out.append(f'<text class="name" x="{x + 12}" y="{y + 20}">{_h(_clip(n["name"], 24))}</text>')
+        out.append(f'<text class="sub" x="{x + 12}" y="{y + 36}">{_h(sub)}</text>')
+        if n["errors"] or n["warnings"]:
+            count = n["errors"] or n["warnings"]
+            fill = "" if n["errors"] else ' style="fill:#d98200"'
+            out.append(f'<circle class="badge" cx="{x + CARD_W - 16}" cy="{y + 16}" r="10"{fill}/>'
+                       f'<text class="badge-text" x="{x + CARD_W - 16}" y="{y + 20}" text-anchor="middle">{count}</text>')
+        if not n["missing"]:
+            for i, ds in enumerate(result["reports"][key]["datasets"]):
+                ry = y + HEAD_H + i * ROW_H + 4
+                out.append(f'<line class="rowline" x1="{x + 8}" y1="{ry}" x2="{x + CARD_W - 8}" y2="{ry}"/>')
+                out.append(f'<text class="ds" x="{x + 12}" y="{ry + 17}">{_h(_clip(ds["name"], 22))}</text>')
+                out.append(f'<text class="dskind" x="{x + CARD_W - 12}" y="{ry + 17}" text-anchor="end">'
+                           f'{_h(_ds_kind(ds))}</text>')
+        out.append("</g>")
+    out.append("</svg>")
+    svg = "\n".join(out) + "\n"
+    if not interactive:
+        svg = re.sub(r' (?:data-detail|data-ends)="[^"]*"| tabindex="0" role="button" aria-label="[^"]*"', "", svg)
+    return svg
+
+
+def _table(headers: list[str], rows: list[list]) -> str:
+    if not rows:
+        return ""
+    head = "".join(f"<th>{_h(x)}</th>" for x in headers)
+    body = "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows)
+    return f"<table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>"
+
+
+def _code(text) -> str:
+    return f"<code>{_h(text)}</code>" if text not in (None, "") else ""
+
+
+def _issue_list(items: list[dict], with_report: bool = False) -> str:
+    if not items:
+        return '<p class="ok">No issues found.</p>'
+    lis = "".join(f'<li class="{_h(i["severity"])}"><span class="sev">{_h(i["severity"])}</span> '
+                  + (f'<b>{_h(i["report"])}</b>: ' if with_report else "") + f"{_h(i['message'])}</li>" for i in items)
+    return f'<ul class="issues">{lis}</ul>'
+
+
+def _tree_html(node: dict, ids: dict) -> str:
+    via = f' <span class="muted">via {_h(node["via"])}</span>' if node["via"] else ""
+    mark = ' <span class="sev">cycle</span>' if node.get("cycle") else ""
+    kids_ = "".join(_tree_html(c, ids) for c in node["children"])
+    target = ids.get(node["report"], "")
+    return (f'<li><a href="#" data-go="{target}">{_h(node["report"])}</a>{via}{mark}'
+            + (f"<ul>{kids_}</ul>" if kids_ else "") + "</li>")
+
+
+def _report_detail(rpt: dict, issues: list) -> str:
+    parts = [f"<h2>{_h(rpt['name'])}</h2>",
+             f'<p class="muted">{_code(rpt["file"])} \u00b7 RDL {_h(rpt["rdl_version"])}</p>']
+    mine = [i for i in issues if i["report"] == rpt["name"]]
+    if mine:
+        parts.append(_issue_list(mine))
+    if rpt["parameters"]:
+        rows = []
+        for p in rpt["parameters"]:
+            d, v = p["default"], p["valid_values"]
+            default = ("dataset " + d["dataset"]) if d and d.get("dataset") else (", ".join(x or "(null)" for x in d["values"]) if d else "")
+            valid = (f"dataset {v['dataset']}" if v and v.get("dataset") else (", ".join(x or "" for x in v["values"]) if v else ""))
+            rows.append([_h(p["name"]), _h(p["data_type"] + (" (multi)" if p["multi_value"] else "")),
+                         "yes" if p["required"] else "no", _code(default), _h(valid)])
+        parts += ["<h3>Parameters</h3>", _table(["Name", "Type", "Required", "Default", "Valid values"], rows)]
+    if rpt["data_sources"]:
+        rows = [[_h(d["name"]), _h(d["kind"]),
+                 _h(d.get("reference") or "") + (" " if d.get("reference") else "") + _code(d.get("connect_string"))]
+                for d in rpt["data_sources"]]
+        parts += ["<h3>Data sources</h3>", _table(["Name", "Kind", "Detail"], rows)]
+    for ds in rpt["datasets"]:
+        kind = f"shared dataset {ds.get('reference') or ''}" if ds["kind"] == "shared" else "embedded"
+        parts.append(f"<h3>Dataset {_code(ds['name'])}</h3>")
+        parts.append(f'<p class="muted">{_h(kind)}, {_h(ds.get("command_type") or "unknown")} on '
+                     f'{_h(ds.get("data_source") or "unknown source")}</p>')
+        if ds.get("objects"):
+            parts.append("<p>Touches " + ", ".join(_code(o) for o in ds["objects"]) + "</p>")
+        if ds.get("command_type") == "StoredProcedure":
+            parts.append(f"<p>Stored procedure {_code(ds['command_text'])}</p>")
+        elif ds.get("command_text"):
+            parts.append(f'<pre class="sql">{_h(ds["command_text"])}</pre>')
+        if ds.get("query_parameters"):
+            parts.append(_table(["Query parameter", "Value", "From report parameter"],
+                                [[_code(q["name"]), _code(q["value"]), _h(", ".join(q["from_parameters"]))]
+                                 for q in ds["query_parameters"]]))
+        if ds["fields"]:
+            parts.append('<p class="muted">Fields: ' + ", ".join(
+                _h(f["name"]) + (" (calculated)" if f["calculated"] else "") for f in ds["fields"]) + "</p>")
+    if rpt["links"]:
+        rows = [[_h(l["type"]), _code(l["item"]),
+                 _h(l["resolved_report"] or f"{l['target']} (not found)"), _code(l.get("dataset") or "")]
+                for l in rpt["links"]]
+        parts += ["<h3>Links out</h3>", _table(["Type", "Item", "Target", "Repeats over"], rows)]
+    return "".join(parts)
+
+
+def _link_detail(e: dict) -> str:
+    link = e["link"]
+    target = link["resolved_report"] or f"{link['target']} (not found in the scanned files)"
+    parts = [f"<h2>{_h(e['source'])} \u2192 {_h(target)}</h2>",
+             f'<p class="muted">{_h(link["type"])} {_code(link["item"])}'
+             + (f" inside {_code(link['region'])}, once per row of {_code(link['dataset'])}" if link["region"] else "")
+             + "</p>"]
+    if e["issues"]:
+        parts.append(_issue_list(e["issues"]))
+    if link["parameters"]:
+        rows = [[_h(p["name"]), f'<span title="{_h(p["value"])}">{_h(_from_text(p["from"]))}</span>',
+                 _h(", ".join(p.get("child_uses", [])) or ("omitted" if p["omitted"] else ""))]
+                for p in link["parameters"]]
+        rows += [[_h(n), '<b class="bad">not passed</b>', "required by the child, with no default"]
+                 for n in _not_passed(link, e["reports"])]
+        parts += ["<h3>Parameter mapping</h3>", _table(["Child parameter", "Comes from", "Child uses it in"], rows),
+                  '<p class="hint">Hover a source to see the exact expression from the RDL.</p>']
+    else:
+        parts.append("<p>No parameters are passed.</p>")
+    if link.get("defaults_used"):
+        parts.append("<p>Not passed, child default used: " + ", ".join(_code(x) for x in link["defaults_used"]) + "</p>")
+    return "".join(parts)
+
+
+HTML_STYLE = """
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#1b2533;background:#f5f7fa}
+header{padding:16px 24px;background:#1b2533;color:#fff}
+header h1{margin:0;font-size:20px}
+header p{margin:4px 0 0;color:#c6d0dd}
+header a{color:#9cc3ff}
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.stat{background:#2b3a4f;border-radius:6px;padding:4px 10px;font-size:13px}
+.stat b{font-size:15px}
+.stat.err{background:#8e1f1f}
+main{display:flex;min-height:calc(100vh - 120px)}
+#map{flex:1;overflow:auto;padding:12px;background:#fff;border-right:1px solid #d8dee8}
+#map{position:relative}
+#map svg{display:block;height:auto}
+.zoom{position:sticky;left:0;top:0;display:flex;gap:4px;margin-bottom:6px;z-index:2}
+.zoom button{border:1px solid #c9d3e0;background:#fff;border-radius:6px;min-width:34px;padding:3px 8px;cursor:pointer;font:13px system-ui,sans-serif}
+#panel{width:440px;max-width:100%;overflow:auto;padding:16px 20px;max-height:calc(100vh - 120px);position:sticky;top:0}
+#panel h2{margin:0 0 4px;font-size:18px}
+#panel h3{margin:18px 0 6px;font-size:14px}
+table{border-collapse:collapse;width:100%;font-size:12.5px;margin:6px 0;background:#fff}
+th,td{border:1px solid #d8dee8;padding:4px 6px;text-align:left;vertical-align:top}
+th{background:#eef3fb}
+code{font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#eef1f5;padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+.bad{color:#c62828}
+pre.sql{font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#1b2533;color:#e6edf3;padding:10px;border-radius:6px;overflow:auto;white-space:pre}
+.muted{color:#5b6b82}
+ul.issues{list-style:none;padding:0;margin:8px 0}
+ul.issues li{padding:6px 8px;border-radius:6px;margin-bottom:6px;background:#fff;border-left:4px solid #8aa0bd}
+ul.issues li.error{border-color:#c62828;background:#fff4f4}
+ul.issues li.warning{border-color:#d98200;background:#fff8ec}
+.sev{font-size:11px;text-transform:uppercase;font-weight:700;color:#5b6b82;margin-right:4px}
+li.error .sev{color:#c62828}
+.ok{color:#2e7d32}
+.tree{padding-left:18px}
+.tree ul{padding-left:18px}
+.hint{font-size:12.5px;color:#5b6b82}
+[data-detail]{cursor:pointer}
+[data-detail]:focus{outline:none}
+.card:hover rect.body,.card:focus rect.body{stroke:#1b2533;stroke-width:2}
+.edge:hover path.line,.edge:focus path.line{stroke-width:3}
+svg.focus .card,svg.focus .edge{opacity:.25}
+svg.focus .on{opacity:1}
+.card.selected rect.body{stroke:#f0a000;stroke-width:3}
+.edge.selected path.line{stroke-width:3.5}
+button.back{border:1px solid #c9d3e0;background:#fff;border-radius:6px;padding:3px 10px;cursor:pointer;margin-bottom:10px}
+@media (max-width:900px){main{flex-direction:column}#panel{width:auto;max-height:none;position:static}}
+"""
+
+HTML_SCRIPT = """
+(function(){
+  var svg=document.querySelector('#map svg'), panel=document.getElementById('panel'), map=document.getElementById('map');
+  var natural=svg.viewBox.baseVal.width, zoom=1;
+  function setZoom(z){zoom=Math.max(0.3,Math.min(2.5,z));svg.style.width=(natural*zoom)+'px';svg.removeAttribute('height');}
+  function fit(){setZoom(Math.min(1,(map.clientWidth-24)/natural));}
+  document.querySelectorAll('.zoom button').forEach(function(b){
+    b.addEventListener('click',function(){var a=b.getAttribute('data-zoom');
+      if(a==='in')setZoom(zoom*1.2);else if(a==='out')setZoom(zoom/1.2);else if(a==='fit')fit();else setZoom(1);});
+  });
+  setZoom(1);
+  function show(id, el){
+    panel.querySelectorAll('section').forEach(function(s){s.hidden=s.id!==id;});
+    svg.querySelectorAll('.on,.selected').forEach(function(n){n.classList.remove('on','selected');});
+    if(!el){svg.classList.remove('focus');return;}
+    svg.classList.add('focus'); el.classList.add('on','selected');
+    if(el.classList.contains('card')){
+      svg.querySelectorAll('.edge').forEach(function(e){
+        var ends=e.getAttribute('data-ends').split(' ');
+        if(ends.indexOf(el.id)>=0){e.classList.add('on');ends.forEach(function(x){document.getElementById(x).classList.add('on');});}
+      });
+    } else {
+      el.getAttribute('data-ends').split(' ').forEach(function(x){document.getElementById(x).classList.add('on');});
+    }
+    panel.scrollTop=0;
+    if(window.innerWidth<900){panel.scrollIntoView({block:'start'});}
+  }
+  svg.querySelectorAll('[data-detail]').forEach(function(el){
+    el.addEventListener('click',function(ev){ev.stopPropagation();show(el.getAttribute('data-detail'),el);});
+    el.addEventListener('keydown',function(ev){if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();show(el.getAttribute('data-detail'),el);}});
+  });
+  svg.addEventListener('click',function(){show('overview',null);});
+  panel.addEventListener('click',function(ev){
+    var t=ev.target.closest('[data-go]');
+    if(t){ev.preventDefault();var el=document.getElementById(t.getAttribute('data-go'));if(el){show('d-'+el.id,el);el.scrollIntoView({block:'nearest',inline:'nearest'});}}
+    if(ev.target.closest('button.back')){show('overview',null);}
+  });
+})();
+"""
+
+
+def render_html(result: dict, title: str = "SSRS report map") -> str:
+    """One self-contained page: the map, an overview panel and a detail panel per report and per link."""
+    lay = layout_map(result)
+    nodes = lay["nodes"]
+    for e in lay["edges"]:
+        e["src_id"], e["dst_id"] = nodes[e["source"]]["id"], nodes[e["target"]]["id"]
+    s = result["summary"]
+    stats = [("report", s["reports"]), ("dataset", s["datasets"]), ("subreport link", s["subreport_links"]),
+             ("drillthrough", s["drillthrough_links"]), ("error", s["errors"]), ("warning", s["warnings"])]
+    stat_html = "".join(f'<span class="stat{" err" if label == "error" and n else ""}">'
+                        f'<b>{n}</b> {_h(_plural(n, label).split(" ", 1)[1])}</span>' for label, n in stats)
+    ids = {k: n["id"] for k, n in nodes.items() if not n["missing"]}
+    tree = "".join(_tree_html(n, ids) for n in result["hierarchy"])
+    sections = [f'<section id="overview"><h2>Overview</h2>'
+                f'<p class="hint">Click a report to see its parameters, datasets and SQL. Click an arrow to see '
+                f'exactly which parent field or parameter feeds each subreport parameter, and where the child uses it.</p>'
+                f"<h3>Issues</h3>{_issue_list(result['issues'], with_report=True)}"
+                f'<h3>Hierarchy</h3><ul class="tree">{tree}</ul></section>']
+    back = '<button class="back" type="button">\u2190 Overview</button>'
+    for key, n in nodes.items():
+        if n["missing"]:
+            body = (f"<h2>{_h(n['name'])}</h2><p>This report is linked to but its .rdl file was not in the "
+                    f"scanned files, so its parameters and datasets are unknown.</p>")
+        else:
+            body = _report_detail(result["reports"][key], result["issues"])
+        sections.append(f'<section id="d-{n["id"]}" hidden>{back}{body}</section>')
+    for e in lay["edges"]:
+        e["reports"] = result["reports"]
+        sections.append(f'<section id="d-{e["id"]}" hidden>{back}{_link_detail(e)}</section>')
+    svg = render_svg(result, interactive=True)
+    return (
+        "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n"
+        "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
+        f"<title>{_h(title)}</title>\n<style>{HTML_STYLE}</style>\n</head>\n<body>\n"
+        f"<header><h1>{_h(title)}</h1>"
+        f'<p>Generated by <a href="{REPO_URL}">ssrs-rdl-mapper</a> {_h(result["version"])} from '
+        f"{_plural(s['reports'], 'report file')}.</p>"
+        f'<div class="stats">{stat_html}</div></header>\n'
+        '<main><div id="map"><div class="zoom" role="toolbar" aria-label="Zoom">'
+        '<button type="button" data-zoom="out" aria-label="Zoom out">\u2212</button>'
+        '<button type="button" data-zoom="in" aria-label="Zoom in">+</button>'
+        '<button type="button" data-zoom="fit">Fit</button>'
+        '<button type="button" data-zoom="reset">100%</button></div>\n'
+        f'{svg}</div>\n<aside id="panel">\n' + "\n".join(sections) +
+        f"\n</aside></main>\n<script>{HTML_SCRIPT}</script>\n</body>\n</html>\n"
+    )
+
+
 # --------------------------------------------------------------------------- CLI
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Map SSRS reports to subreports, datasets and queries.")
     ap.add_argument("paths", nargs="+", type=Path, help=".rdl/.rsd/.rds files or folders (searched recursively)")
     ap.add_argument("--root", action="append", help="start the hierarchy at this report (repeatable)")
-    ap.add_argument("--out", type=Path, help="write report-map.json/.md/.mmd here instead of printing")
-    ap.add_argument("--format", choices=["all", "json", "md", "mermaid"], default="all")
+    ap.add_argument("--out", type=Path, help="write report-map.json/.md/.mmd/.svg/.html here instead of printing")
+    ap.add_argument("--format", choices=["all", "json", "md", "mermaid", "svg", "html"], default="all")
     ap.add_argument("--diagram", choices=["full", "reports"], default="full",
                     help="'reports' leaves datasets out of the Mermaid diagram")
+    ap.add_argument("--title", default="SSRS report map", help="page title for the HTML map")
     ap.add_argument("--strict", action="store_true", help="exit 1 when any error is found")
     args = ap.parse_args(argv)
 
@@ -726,6 +1244,8 @@ def main(argv=None) -> int:
         "json": ("report-map.json", lambda: json.dumps(result, indent=2) + "\n"),
         "md": ("report-map.md", lambda: render_markdown(result, with_ds)),
         "mermaid": ("report-map.mmd", lambda: render_mermaid(result, with_ds)),
+        "svg": ("report-map.svg", lambda: render_svg(result)),
+        "html": ("report-map.html", lambda: render_html(result, args.title)),
     }
     chosen = list(outputs) if args.format == "all" else [args.format]
     if args.out:

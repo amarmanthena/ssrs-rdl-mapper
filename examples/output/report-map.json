@@ -1,6 +1,6 @@
 {
   "tool": "ssrs-rdl-mapper",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "summary": {
     "reports": 5,
     "datasets": 5,

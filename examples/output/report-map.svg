@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1530 388" width="1530" height="388" role="img" aria-label="SSRS report map">
+<title>SSRS report map</title>
+<style>
+.bg{fill:#ffffff}
+.card rect.body{fill:#ffffff;stroke:#5b6b82;stroke-width:1.2}
+.card rect.head{fill:#eef3fb}
+.card.root rect.head{fill:#dbe7fb}
+.card.missing rect.body{fill:#fff4f4;stroke:#c62828;stroke-dasharray:6 4}
+.card.missing rect.head{fill:#fde3e3}
+.card.has-error rect.body{stroke:#c62828;stroke-width:2}
+.name{font:600 14px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;fill:#1b2533}
+.sub{font:11px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;fill:#5b6b82}
+.ds{font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#1b2533}
+.dskind{font:10px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;fill:#5b6b82}
+.rowline{stroke:#e3e8ef}
+.badge{fill:#c62828}
+.badge-text{font:700 11px system-ui,sans-serif;fill:#fff}
+.edge path.hit{fill:none;stroke:transparent;stroke-width:14}
+.edge path.line{fill:none;stroke:#3d6fb6;stroke-width:1.6}
+.edge.drillthrough path.line{stroke:#7a5cb8;stroke-dasharray:6 4}
+.edge.error path.line{stroke:#c62828;stroke-width:2}
+.edge rect.lbl{fill:#ffffff;stroke:#c9d3e0}
+.edge.error rect.lbl{fill:#fff4f4;stroke:#e8a5a5}
+.edge text{font:11px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#1b2533}
+.edge text.missing{fill:#c62828;font-weight:700}
+.edge text.kind{font:italic 10px system-ui,sans-serif;fill:#5b6b82}
+.legend text{font:11px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;fill:#5b6b82}
+</style>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3d6fb6"/></marker>
+<marker id="arrow-err" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c62828"/></marker>
+</defs>
+<rect class="bg" x="0" y="0" width="1530" height="388"/>
+<g class="legend" transform="translate(40,22)">
+<line x1="0" y1="0" x2="30" y2="0" stroke="#3d6fb6" stroke-width="1.6"/><text x="36" y="4">subreport</text>
+<line x1="110" y1="0" x2="140" y2="0" stroke="#7a5cb8" stroke-width="1.6" stroke-dasharray="6 4"/><text x="146" y="4">drillthrough</text>
+<line x1="232" y1="0" x2="262" y2="0" stroke="#c62828" stroke-width="2"/><text x="268" y="4">broken link or missing parameter</text>
+<text x="470" y="4">labels read: child parameter ← where the parent gets it</text>
+</g>
+<g class="edge subreport" id="e0">
+<title>subreport srFooter → ReportFooter</title>
+<path class="hit" d="M270,179 C325,179 325,93 370,93 L648,93"/>
+<path class="line" d="M270,179 C325,179 325,93 370,93 L648,93" marker-end="url(#arrow)"/>
+<rect class="lbl" x="399" y="68" width="222" height="50" rx="4"/>
+<text class="kind" x="406" y="83">subreport srFooter</text>
+<text x="406" y="97">ReportTitle ← &quot;Customer Orders&quot;</text>
+<text x="406" y="111">RunAt ← Globals!ExecutionTime</text>
+</g>
+<g class="edge subreport" id="e1">
+<title>subreport srOrderLines → OrderLines</title>
+<path class="hit" d="M270,219 C325,219 325,175 370,175 L648,175"/>
+<path class="line" d="M270,219 C325,219 325,175 370,175 L648,175" marker-end="url(#arrow)"/>
+<rect class="lbl" x="396" y="143" width="228" height="64" rx="4"/>
+<text class="kind" x="403" y="158">subreport srOrderLines</text>
+<text x="403" y="172">CustomerID ← Fields!CustomerID</text>
+<text x="403" y="186">Region ← Parameters!Region</text>
+<text x="403" y="200">StartDate ← Parameters!StartDate</text>
+</g>
+<g class="edge drillthrough" id="e2">
+<title>drillthrough txtCustomerName → CustomerProfile</title>
+<path class="hit" d="M270,219 C325,219 325,291 370,291 L648,291"/>
+<path class="line" d="M270,219 C325,219 325,291 370,291 L648,291" marker-end="url(#arrow)"/>
+<rect class="lbl" x="402" y="273" width="215" height="36" rx="4"/>
+<text class="kind" x="410" y="288">drillthrough txtCustomerName</text>
+<text x="410" y="302">CustomerID ← Fields!CustomerID</text>
+</g>
+<g class="edge subreport error" id="e3">
+<title>subreport srShipments → LineShipments</title>
+<path class="hit" d="M880,215 C935,215 935,175 980,175 L1258,175"/>
+<path class="line" d="M880,215 C935,215 935,175 980,175 L1258,175" marker-end="url(#arrow-err)"/>
+<rect class="lbl" x="1012" y="143" width="215" height="64" rx="4"/>
+<text class="kind" x="1020" y="158">subreport srShipments</text>
+<text x="1020" y="172">OrderID ← Fields!OrderID</text>
+<text x="1020" y="186">LineNumber ← Fields!LineNumber</text>
+<text class="missing" x="1020" y="200">IncludeReturns ← not passed</text>
+</g>
+<g class="card root" id="n0">
+<title>CustomerOrders (CustomerOrders.rdl)</title>
+<rect class="body" x="40" y="156" width="230" height="106" rx="8"/>
+<rect class="head" x="41" y="157" width="228" height="44" rx="7"/>
+<text class="name" x="52" y="176">CustomerOrders</text>
+<text class="sub" x="52" y="192">RDL 2016 · 2 parameters · main report</text>
+<line class="rowline" x1="48" y1="206" x2="262" y2="206"/>
+<text class="ds" x="52" y="223">dsCustomers</text>
+<text class="dskind" x="258" y="223" text-anchor="end">sql</text>
+<line class="rowline" x1="48" y1="232" x2="262" y2="232"/>
+<text class="ds" x="52" y="249">dsRegions</text>
+<text class="dskind" x="258" y="249" text-anchor="end">shared</text>
+</g>
+<g class="card" id="n1">
+<title>ReportFooter (ReportFooter.rdl)</title>
+<rect class="body" x="650" y="70" width="230" height="46" rx="8"/>
+<rect class="head" x="651" y="71" width="228" height="44" rx="7"/>
+<text class="name" x="662" y="90">ReportFooter</text>
+<text class="sub" x="662" y="106">RDL 2008 · 2 parameters</text>
+</g>
+<g class="card has-error" id="n2">
+<title>OrderLines (OrderLines.rdl)</title>
+<rect class="body" x="650" y="152" width="230" height="80" rx="8"/>
+<rect class="head" x="651" y="153" width="228" height="44" rx="7"/>
+<text class="name" x="662" y="172">OrderLines</text>
+<text class="sub" x="662" y="188">RDL 2010 · 3 parameters</text>
+<circle class="badge" cx="864" cy="168" r="10"/><text class="badge-text" x="864" y="172" text-anchor="middle">1</text>
+<line class="rowline" x1="658" y1="202" x2="872" y2="202"/>
+<text class="ds" x="662" y="219">dsOrderLines</text>
+<text class="dskind" x="868" y="219" text-anchor="end">proc</text>
+</g>
+<g class="card" id="n3">
+<title>LineShipments (LineShipments.rdl)</title>
+<rect class="body" x="1260" y="152" width="230" height="80" rx="8"/>
+<rect class="head" x="1261" y="153" width="228" height="44" rx="7"/>
+<text class="name" x="1272" y="172">LineShipments</text>
+<text class="sub" x="1272" y="188">RDL 2008 · 3 parameters</text>
+<line class="rowline" x1="1268" y1="202" x2="1482" y2="202"/>
+<text class="ds" x="1272" y="219">dsShipments</text>
+<text class="dskind" x="1478" y="219" text-anchor="end">sql</text>
+</g>
+<g class="card root" id="n4">
+<title>CustomerProfile (CustomerProfile.rdl)</title>
+<rect class="body" x="650" y="268" width="230" height="80" rx="8"/>
+<rect class="head" x="651" y="269" width="228" height="44" rx="7"/>
+<text class="name" x="662" y="288">CustomerProfile</text>
+<text class="sub" x="662" y="304">RDL 2016 · 1 parameter · main report</text>
+<line class="rowline" x1="658" y1="318" x2="872" y2="318"/>
+<text class="ds" x="662" y="335">dsProfile</text>
+<text class="dskind" x="868" y="335" text-anchor="end">proc</text>
+</g>
+</svg>

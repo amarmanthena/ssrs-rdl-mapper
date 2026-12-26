@@ -3,6 +3,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -299,7 +300,7 @@ class OutputsAndCli(unittest.TestCase):
         with tempfile.TemporaryDirectory() as out:
             subprocess.run([sys.executable, "-I", str(SCRIPT), str(EXAMPLES), "--out", out],
                            check=True, capture_output=True, cwd=ROOT)
-            for name in ("report-map.json", "report-map.md", "report-map.mmd"):
+            for name in ("report-map.json", "report-map.md", "report-map.mmd", "report-map.svg", "report-map.html"):
                 self.assertEqual((Path(out) / name).read_text(), (ROOT / "examples" / "output" / name).read_text(),
                                  f"{name} is stale: rerun the example command in the README")
 
@@ -318,6 +319,86 @@ class OutputsAndCli(unittest.TestCase):
         self.assertNotIn("d_", mm)
         self.assertIn("r_customerorders -.->", mm)
         self.assertNotIn("not-a-real-password", json.dumps(result))
+
+
+class VisualMap(unittest.TestCase):
+    def setUp(self):
+        self.result = rdl_map.build_map([EXAMPLES])
+
+    def test_svg_is_well_formed_with_a_card_per_report(self):
+        svg = rdl_map.render_svg(self.result)
+        root = ET.fromstring(svg)
+        cards = [g for g in root.iter("{http://www.w3.org/2000/svg}g") if "card" in g.get("class", "").split()]
+        self.assertEqual(len(cards), 5)
+        self.assertNotIn("data-detail", svg)  # the static picture has no click targets
+        self.assertIn("IncludeReturns \u2190 not passed", svg)
+
+    def test_layout_runs_left_to_right_without_overlaps(self):
+        lay = rdl_map.layout_map(self.result)
+        cols = {name: n["col"] for name, n in lay["nodes"].items()}
+        self.assertEqual(cols, {"CustomerOrders": 0, "ReportFooter": 1, "OrderLines": 1, "CustomerProfile": 1,
+                                "LineShipments": 2})
+        for e in lay["edges"]:
+            self.assertGreater(e["tx"], e["sx"])
+        by_col = {}
+        for n in lay["nodes"].values():
+            by_col.setdefault(n["col"], []).append((n["y"], n["y"] + n["h"]))
+        for spans in by_col.values():
+            spans.sort()
+            for (_, end), (start, _) in zip(spans, spans[1:]):
+                self.assertLessEqual(end, start)
+
+    def test_broken_link_edge_is_marked(self):
+        lay = rdl_map.layout_map(self.result)
+        bad = [e["link"]["item"] for e in lay["edges"] if e["error"]]
+        self.assertEqual(bad, ["srShipments"])
+        shipments = next(e for e in lay["edges"] if e["link"]["item"] == "srShipments")
+        self.assertEqual(shipments["not_passed"], ["IncludeReturns \u2190 not passed"])
+
+    def test_edges_start_at_the_dataset_row_they_repeat_over(self):
+        lay = rdl_map.layout_map(self.result)
+        src = lay["nodes"]["CustomerOrders"]
+        edge = next(e for e in lay["edges"] if e["link"]["item"] == "srOrderLines")
+        row_centre = src["y"] + rdl_map.HEAD_H + rdl_map.ROW_H / 2 + 4  # dsCustomers is the first row
+        self.assertEqual(edge["sy"], row_centre)
+        footer = next(e for e in lay["edges"] if e["link"]["item"] == "srFooter")
+        self.assertEqual(footer["sy"], src["y"] + rdl_map.HEAD_H / 2)
+
+    def test_html_has_a_panel_for_every_report_and_link(self):
+        page = rdl_map.render_html(self.result)
+        self.assertTrue(page.startswith("<!DOCTYPE html>"))
+        self.assertEqual(page.count('<section id="d-n'), 5)
+        self.assertEqual(page.count('<section id="d-e'), 4)
+        self.assertIn("dsShipments.@OrderID", page)
+        self.assertIn('<b class="bad">not passed</b>', page)
+        self.assertNotIn(" src=", page)  # no external assets
+        self.assertNotIn("<link", page)
+
+    def test_missing_report_and_cycle_are_drawn(self):
+        result = build({"A.rdl": rdl(items=subreport("toB", "B") + subreport("toGone", "Gone")),
+                        "B.rdl": rdl(items=subreport("toA", "A"))})
+        lay = rdl_map.layout_map(result)
+        missing = [n for n in lay["nodes"].values() if n["missing"]]
+        self.assertEqual([n["name"] for n in missing], ["Gone"])
+        self.assertTrue(all(e["error"] for e in lay["edges"] if e["target"].startswith("?")))
+        self.assertEqual(len(lay["edges"]), 3)
+        self.assertIn("card missing", rdl_map.render_svg(result))
+
+    def test_report_content_is_escaped(self):
+        sql = "SELECT 1 AS Id /* &lt;/pre&gt;&lt;script&gt;alert(1)&lt;/script&gt; */"
+        main = rdl(sources=EMBEDDED_SOURCE, datasets=dataset("ds&lt;b&gt;", sql=sql),
+                   items=subreport("sr", "&lt;img src=x onerror=alert(1)&gt;"))
+        page = rdl_map.render_html(build({"Main.rdl": main}))
+        self.assertNotIn("<script>alert", page)
+        self.assertNotIn("<img src=x", page)
+        self.assertNotIn("ds<b>", page)
+        self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", page)
+        ET.fromstring(rdl_map.render_svg(build({"Main.rdl": main})))
+
+    def test_cli_html_to_stdout(self):
+        run = subprocess.run([sys.executable, "-I", str(SCRIPT), str(EXAMPLES), "--format", "html",
+                              "--title", "Demo & map"], capture_output=True, text=True, check=True)
+        self.assertIn("<title>Demo &amp; map</title>", run.stdout)
 
 
 if __name__ == "__main__":

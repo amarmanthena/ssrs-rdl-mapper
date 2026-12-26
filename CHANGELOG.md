@@ -3,6 +3,20 @@
 All notable changes to this project are written down here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-26
+
+### Added
+- Visual report map: `report-map.svg`, a picture of every report with its datasets and each subreport and
+  drillthrough labelled with the parameters it passes, and `report-map.html`, an interactive page where you
+  click a report or an arrow to see parameters, SQL, tables and the full parameter mapping. Broken links and
+  missing required parameters are drawn in red. Standard library only, no outside scripts.
+- `--format svg|html` and `--title` options.
+- GitHub Pages workflow that builds the live demo from the sample reports on every push.
+- Tests for the layout, broken-link marking, escaping and the new outputs (35 in total).
+
+### Changed
+- `--out` now also writes `report-map.svg` and `report-map.html`.
+
 ## [1.0.0] - 2026-12-26
 
 ### Added
@@ -11,4 +25,5 @@ All notable changes to this project are written down here. The format follows
 - Output as JSON, Markdown and a Mermaid diagram, for RDL schemas from 2008 to 2016, shared datasets and data sources.
 - Example reports with golden output, and 27 tests on Python 3.11 and 3.13.
 
+[1.1.0]: https://github.com/amarmanthena/ssrs-rdl-mapper/releases/tag/v1.1.0
 [1.0.0]: https://github.com/amarmanthena/ssrs-rdl-mapper/releases/tag/v1.0.0
