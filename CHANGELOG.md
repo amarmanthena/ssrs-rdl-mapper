@@ -5,6 +5,24 @@ All notable changes to this project are written down here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-30
+
+### Added
+
+- `ssrs-report-catalog` skill: a plain-English catalog of the estate. Each report gets a summary of what it
+  shows, broken down by what and filtered how (each `WHERE` condition tied to the parameter behind it, with
+  defaults such as `=DateAdd("m", -3, Today())` put into words), how it connects to other reports, runs per week
+  and last run, the tables and procedures it reads, and a status of active, rarely used or retirement candidate
+  with risk flags from the map, the log, tuning hints and the security audit. Every sentence lists the facts it
+  came from. Templates only, so it runs offline and gives the same words every time.
+- A glossary for cryptic names (`reference/glossary.csv`: abbreviations, prefixes to drop, suffixes that mark
+  copies), with `--glossary` for a team's own terms, and an invented cryptic report and team glossary under
+  `examples/catalog/`.
+- A searchable catalog page on the live demo at `/catalog/`, with search, status and folder filters and the facts
+  behind each sentence, plus `catalog.md`, `catalog.csv` and `catalog.json`. The report map, performance and
+  estate pages link to it.
+- Tests for the catalog (165 in total).
+
 ## [1.0.0] - 2026-12-26
 
 ### Added

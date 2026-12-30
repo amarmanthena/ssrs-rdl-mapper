@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sample report for the ssrs-report-catalog glossary. Invented names and data, cryptic on purpose. -->
+<Report xmlns="http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition"
+        xmlns:rd="http://schemas.microsoft.com/SQLServer/reporting/reportdesigner">
+  <DataSources>
+    <DataSource Name="dwh">
+      <DataSourceReference>/Data Sources/dwh</DataSourceReference>
+    </DataSource>
+  </DataSources>
+  <DataSets>
+    <DataSet Name="ds_sls">
+      <Query>
+        <DataSourceName>dwh</DataSourceName>
+        <QueryParameters>
+          <QueryParameter Name="@dt_frm"><Value>=Parameters!dt_frm.Value</Value></QueryParameter>
+          <QueryParameter Name="@dt_to"><Value>=Parameters!dt_to.Value</Value></QueryParameter>
+          <QueryParameter Name="@chnl_cd"><Value>=Parameters!chnl_cd.Value</Value></QueryParameter>
+        </QueryParameters>
+        <CommandText>SELECT r.rgn_nm, s.chnl_cd,
+       SUM(s.bkd_sls_amt) AS tot_bkd_sls_amt,
+       COUNT(DISTINCT s.cust_id) AS cust_cnt
+FROM dbo.fct_sls AS s
+JOIN dbo.dim_rgn AS r ON r.rgn_id = s.rgn_id
+WHERE s.ord_dt BETWEEN @dt_frm AND @dt_to
+  AND (@chnl_cd IS NULL OR s.chnl_cd = @chnl_cd)
+  AND s.is_tst = 0
+GROUP BY r.rgn_nm, s.chnl_cd</CommandText>
+      </Query>
+      <Fields>
+        <Field Name="rgn_nm"><DataField>rgn_nm</DataField></Field>
+        <Field Name="chnl_cd"><DataField>chnl_cd</DataField></Field>
+        <Field Name="tot_bkd_sls_amt"><DataField>tot_bkd_sls_amt</DataField></Field>
+        <Field Name="cust_cnt"><DataField>cust_cnt</DataField></Field>
+      </Fields>
+    </DataSet>
+  </DataSets>
+  <ReportParameters>
+    <ReportParameter Name="dt_frm">
+      <DataType>DateTime</DataType>
+      <Prompt>dt_frm</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="dt_to">
+      <DataType>DateTime</DataType>
+      <Prompt>dt_to</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="chnl_cd">
+      <DataType>String</DataType>
+      <Nullable>true</Nullable>
+      <Prompt>chnl_cd</Prompt>
+    </ReportParameter>
+  </ReportParameters>
+  <ReportSections>
+    <ReportSection>
+      <Body>
+        <ReportItems>
+          <Tablix Name="tbl_sls">
+            <TablixBody>
+              <TablixRows>
+                <TablixRow>
+                  <TablixCells>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="txt_rgn">
+                          <Paragraphs><Paragraph><TextRuns><TextRun><Value>=Fields!rgn_nm.Value</Value></TextRun></TextRuns></Paragraph></Paragraphs>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="txt_amt">
+                          <Paragraphs><Paragraph><TextRuns><TextRun><Value>=Sum(Fields!tot_bkd_sls_amt.Value)</Value></TextRun></TextRuns></Paragraph></Paragraphs>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                  </TablixCells>
+                </TablixRow>
+              </TablixRows>
+            </TablixBody>
+            <TablixRowHierarchy>
+              <TablixMembers>
+                <TablixMember>
+                  <Group Name="grp_rgn">
+                    <GroupExpressions><GroupExpression>=Fields!rgn_nm.Value</GroupExpression></GroupExpressions>
+                  </Group>
+                </TablixMember>
+              </TablixMembers>
+            </TablixRowHierarchy>
+            <DataSetName>ds_sls</DataSetName>
+          </Tablix>
+        </ReportItems>
+        <Height>3in</Height>
+      </Body>
+      <Width>7in</Width>
+      <Page><PageHeight>11in</PageHeight><PageWidth>8.5in</PageWidth></Page>
+    </ReportSection>
+  </ReportSections>
+</Report>

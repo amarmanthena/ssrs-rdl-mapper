@@ -26,22 +26,30 @@ jobs:
         run: |
           python skills/ssrs-report-mapper/scripts/rdl_map.py examples/reports --out site \
             --format html --title "SSRS report map: sample reports" --link "Performance traces=perf/" \
-            --link "Estate dashboard=estate/" --link "Playground=playground/"
+            --link "Estate dashboard=estate/" --link "Report catalog=catalog/" --link "Playground=playground/"
           mv site/report-map.html site/index.html
           python skills/ssrs-report-mapper/scripts/rdl_map.py examples/reports --out site --format svg
       - name: Trace the sample execution log into a performance page
         run: |
           python skills/ssrs-perf-trace/scripts/perf_trace.py examples/perf/execution-log.csv \
             --map examples/output/report-map.json --out site/perf --map-url ../ \
-            --title "SSRS performance traces: sample reports" --link "Estate dashboard=../estate/"
+            --title "SSRS performance traces: sample reports" --link "Estate dashboard=../estate/" \
+            --link "Report catalog=../catalog/"
           mv site/perf/perf-trace.html site/perf/index.html
       - name: Join every view into the estate dashboard
         run: |
           python skills/ssrs-estate/scripts/estate.py dashboard --map examples/output/report-map.json \
             --log examples/perf/execution-log.csv --catalog examples/estate/catalog.csv --sql examples/estate/sql \
             --out site/estate --title "SSRS estate: sample reports" --link "Report map=../" \
-            --link "Performance traces=../perf/" --perf-url ../perf/
+            --link "Performance traces=../perf/" --link "Report catalog=../catalog/" --perf-url ../perf/
           mv site/estate/estate.html site/estate/index.html
+      - name: Describe every report in a searchable catalog
+        run: |
+          python skills/ssrs-report-catalog/scripts/catalog.py --map examples/output/report-map.json \
+            --log examples/perf/execution-log.csv --catalog examples/estate/catalog.csv --sql examples/estate/sql \
+            --estate-url ../estate/ --out site/catalog --title "SSRS report catalog: sample reports" \
+            --link "Report map=../" --link "Estate dashboard=../estate/" --link "Performance traces=../perf/"
+          mv site/catalog/catalog.html site/catalog/index.html
       - name: Publish the browser playground
         run: |
           mkdir -p site/playground

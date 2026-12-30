@@ -1,0 +1,127 @@
+term,plain,kind
+rpt,,prefix
+rep,,prefix
+ds,,prefix
+dset,,prefix
+dst,,prefix
+usp,,prefix
+sp,,prefix
+proc,,prefix
+get,,prefix
+vw,,prefix
+tbl,,prefix
+fn,,prefix
+udf,,prefix
+txt,,prefix
+sr,,prefix
+fct,,prefix
+fact,,prefix
+dim,,prefix
+stg,,prefix
+is,,prefix
+has,,prefix
+old,old copy,suffix
+copy,copy,suffix
+bak,backup,suffix
+backup,backup,suffix
+test,test copy,suffix
+tmp,temporary copy,suffix
+temp,temporary copy,suffix
+new,new version,suffix
+v1,version 1,suffix
+v2,version 2,suffix
+v3,version 3,suffix
+id,ID,word
+ids,IDs,word
+amt,amount,word
+amnt,amount,word
+qty,quantity,word
+cnt,count,word
+ct,count,word
+num,number,word
+nbr,number,word
+dt,date,word
+dte,date,word
+ts,timestamp,word
+yr,year,word
+yy,year,word
+mth,month,word
+mo,month,word
+mm,month,word
+wk,week,word
+qtr,quarter,word
+ytd,year to date,word
+mtd,month to date,word
+qtd,quarter to date,word
+pct,percent,word
+perc,percent,word
+avg,average,word
+tot,total,word
+ttl,total,word
+cust,customer,word
+custs,customers,word
+acct,account,word
+accts,accounts,word
+prod,product,word
+prods,products,word
+sku,SKU,word
+cat,category,word
+categ,category,word
+emp,employee,word
+empl,employee,word
+mgr,manager,word
+dept,department,word
+div,division,word
+rgn,region,word
+regn,region,word
+terr,territory,word
+loc,location,word
+whs,warehouse,word
+wh,warehouse,word
+ord,order,word
+ords,orders,word
+sls,sales,word
+rev,revenue,word
+cogs,cost of goods sold,word
+gm,gross margin,word
+txn,transaction,word
+trx,transaction,word
+trans,transaction,word
+pmt,payment,word
+pymt,payment,word
+bal,balance,word
+desc,description,word
+descr,description,word
+nm,name,word
+cd,code,word
+typ,type,word
+stat,status,word
+sts,status,word
+addr,address,word
+eff,effective,word
+strt,start,word
+frm,from,word
+prev,previous,word
+cur,current,word
+ccy,currency,word
+dlv,delivery,word
+rtn,return,word
+rtns,returns,word
+svc,service,word
+vend,vendor,word
+vndr,vendor,word
+supp,supplier,word
+po,purchase order,word
+kpi,KPI,word
+lv,lifetime value,word
+ltv,lifetime value,word
+ln,line,word
+lns,lines,word
+inv,invoice,word
+shp,shipment,word
+shpt,shipment,word
+carr,carrier,word
+summ,summary,word
+smry,summary,word
+shipped on,ship date,word
+run at,run time,word

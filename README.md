@@ -4,6 +4,7 @@
 [![live demo](https://img.shields.io/badge/report%20map-live%20demo-2e7d32)](https://amarmanthena.github.io/ssrs-rdl-mapper/)
 [![performance demo](https://img.shields.io/badge/performance-live%20demo-2e7d32)](https://amarmanthena.github.io/ssrs-rdl-mapper/perf/)
 [![estate dashboard](https://img.shields.io/badge/estate%20dashboard-live%20demo-2e7d32)](https://amarmanthena.github.io/ssrs-rdl-mapper/estate/)
+[![report catalog](https://img.shields.io/badge/report%20catalog-live%20demo-2e7d32)](https://amarmanthena.github.io/ssrs-rdl-mapper/catalog/)
 [![playground](https://img.shields.io/badge/playground-drop%20your%20RDL-38bdf8)](https://amarmanthena.github.io/ssrs-rdl-mapper/playground/)
 [![release](https://img.shields.io/github/v/release/amarmanthena/ssrs-rdl-mapper)](https://github.com/amarmanthena/ssrs-rdl-mapper/releases)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -17,7 +18,7 @@ dated migration. This repo is the toolkit for that move: inventory, retire, secu
 
 A Claude Agent Skill that reads SSRS report files and maps each main report to its subreports, datasets and
 queries, including exactly which parent field or parameter feeds each subreport parameter and where that value
-ends up in the child's SQL. Eight more skills build on that map:
+ends up in the child's SQL. Nine more skills build on that map:
 
 | Skill | What it does | See it |
 |---|---|---|
@@ -25,6 +26,7 @@ ends up in the child's SQL. Eight more skills build on that map:
 | [`ssrs-to-bi`](skills/ssrs-to-bi/SKILL.md) | turns the map into a conversion plan and starter files for Power BI (semantic model and paginated), Tableau and Looker | [`examples/conversion`](examples/conversion) |
 | [`ssrs-perf-trace`](skills/ssrs-perf-trace/SKILL.md) | shows where each report's time goes, per dataset, subreport and rendering format, from the ExecutionLog3 view | [performance demo](https://amarmanthena.github.io/ssrs-rdl-mapper/perf/) |
 | [`ssrs-estate`](skills/ssrs-estate/SKILL.md) | finds reports nobody opens, gives tuning hints for the slowest datasets, sizes the migration into a backlog, traces reports to tables and columns, and joins it all in one dashboard | [estate dashboard](https://amarmanthena.github.io/ssrs-rdl-mapper/estate/) |
+| [`ssrs-report-catalog`](skills/ssrs-report-catalog/SKILL.md) | describes every report in plain English: what it shows, by what and filtered how, who runs it, where its data comes from and whether to keep it, with the facts behind each sentence | [report catalog](https://amarmanthena.github.io/ssrs-rdl-mapper/catalog/) |
 | [`ssrs-security`](skills/ssrs-security/SKILL.md) | audits the estate for embedded passwords, dynamic SQL, sensitive columns and risky custom code, with redacted evidence and a CI gate | [`examples/security`](examples/security) |
 | [`ssrs-to-dbt`](skills/ssrs-to-dbt/SKILL.md) | turns report datasets into a starter dbt project: staging models, sources, vars and tests | [`examples/dbt`](examples/dbt) |
 | [`ssrs-synthetic-estate`](skills/ssrs-synthetic-estate/SKILL.md) | generates a seeded, realistic SSRS estate with usage logs and planted problems for demos and tests | [`examples/synthetic`](examples/synthetic) |
@@ -218,6 +220,47 @@ one, from its layout, expressions, custom code, datasets, parameters and links. 
 also comes as `backlog.csv` for a tracker. See [`SKILL.md`](skills/ssrs-estate/SKILL.md) for the catalog
 query and every option, and the [output reference](skills/ssrs-estate/reference/output-schema.md) for every
 field. The full sample output is in [`examples/estate/output`](examples/estate/output).
+
+## Describe every report in plain English
+
+The `ssrs-report-catalog` skill writes the catalog a business user can read: one entry per report with what it
+shows, broken down by what and filtered how, how often it runs, which tables it reads, and whether it is active,
+rarely used or a retirement candidate. It reuses the report map, the usage finder, lineage, tuning hints and the
+security audit, so there is nothing new to parse.
+
+```bash
+python skills/ssrs-report-catalog/scripts/catalog.py --map examples/output/report-map.json \
+  --log examples/perf/execution-log.csv --catalog examples/estate/catalog.csv --sql examples/estate/sql \
+  --estate-url ../estate/ --out catalog/
+```
+
+**[Open the report catalog](https://amarmanthena.github.io/ssrs-rdl-mapper/catalog/)** for the sample. Search
+by report, column, table or flag, and filter by status or folder. For CustomerOrders it writes:
+
+> Shows order count by customer for the region you pick, with order dates on or after the date you pick (three
+> months ago by default). Its region list shows only active regions, from ref.Regions. Clicking a customer name
+> opens Customer profile. It runs Order lines once for each customer and includes Report footer. Ran 91 times in
+> the 5 days of log, about 127 a week: 71 opened by 12 people and 20 by subscription.
+
+The words come from templates, never from a model, so the catalog runs offline and the same inputs give the same
+text. Every sentence lists the facts it was built from (the dataset's `GROUP BY`, the `WHERE` condition and the
+parameter behind it, the log counts), and the page opens them with a click. Each table links to its lineage view
+on the estate dashboard.
+
+A glossary turns cryptic names into plain words. The default one knows common abbreviations and prefixes, and a
+team adds its own CSV with `--glossary`. The invented report in [`examples/catalog/cryptic`](examples/catalog/cryptic)
+shows the difference:
+
+| Glossary | `rpt_SlsByRgn` reads as |
+|---|---|
+| none | Rpt sls by rgn: shows tot bkd sls amt and cust cnt by rgn nm and chnl cd for the chnl cd you pick ... |
+| default | Sales by region: shows total bkd sales amount and customer count by region and chnl for one chnl you pick ... |
+| default + [team terms](examples/catalog/glossary.csv) | Sales by region: shows total booked sales amount and customer count by region and sales channel for one sales channel you pick (or all sales channels), with order dates between the start date and end date you pick, leaving out test sales. |
+
+Exports come as `catalog.md`, `catalog.csv` and `catalog.json`; the sample's are in
+[`examples/catalog/output`](examples/catalog/output). See [`SKILL.md`](skills/ssrs-report-catalog/SKILL.md) for
+every option and the glossary format, and the [output reference](skills/ssrs-report-catalog/reference/output-schema.md)
+for every field.
 
 ## Ask it from Claude: the MCP server
 
