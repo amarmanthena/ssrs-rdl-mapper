@@ -26,7 +26,17 @@ All notable changes to this project are written down here. The format follows
 ## [1.0.0] - 2026-12-26
 
 ### Added
-
+- Claude Agent Skill `ssrs-report-mapper` that maps SSRS reports to their subreports, datasets, queries and
+  parameter flow, and flags parameters that aren't passed to subreports.
+- Output as JSON, Markdown and a Mermaid diagram, for RDL schemas from 2008 to 2016, shared datasets and data sources.
+- Example reports with golden output, and 27 tests on Python 3.11 and 3.13.
+- Visual report map: `report-map.svg`, a picture of every report with its datasets and each subreport and
+  drillthrough labelled with the parameters it passes, and `report-map.html`, an interactive page where you
+  click a report or an arrow to see parameters, SQL, tables and the full parameter mapping. Broken links and
+  missing required parameters are drawn in red. Standard library only, no outside scripts.
+- `--format svg|html` and `--title` options.
+- GitHub Pages workflow that builds the live demo from the sample reports on every push.
+- Tests for the layout, broken-link marking, escaping and the new outputs (35 in total).
 - SSRS lifecycle context: `estate.py lifecycle --server-version 2019` reports Microsoft support dates, urgency and days of security updates left, RDL schema versions in the estate, and how each skill supports the migration. README now leads with the consolidation context.
 
 - `ssrs-mcp` skill: a Model Context Protocol server over stdio, standard library only and read-only, so Claude
@@ -92,27 +102,8 @@ All notable changes to this project are written down here. The format follows
 - `--link LABEL=URL` option for the performance page. The map and performance pages now link to the dashboard.
 - Tests for the estate tools (86 in total).
 
-## [1.1.0] - 2026-12-26
-
-### Added
-- Visual report map: `report-map.svg`, a picture of every report with its datasets and each subreport and
-  drillthrough labelled with the parameters it passes, and `report-map.html`, an interactive page where you
-  click a report or an arrow to see parameters, SQL, tables and the full parameter mapping. Broken links and
-  missing required parameters are drawn in red. Standard library only, no outside scripts.
-- `--format svg|html` and `--title` options.
-- GitHub Pages workflow that builds the live demo from the sample reports on every push.
-- Tests for the layout, broken-link marking, escaping and the new outputs (35 in total).
-
 ### Changed
 - `--out` now also writes `report-map.svg` and `report-map.html`.
-
-## [1.0.0] - 2026-12-26
-
-### Added
-- Claude Agent Skill `ssrs-report-mapper` that maps SSRS reports to their subreports, datasets, queries and
-  parameter flow, and flags parameters that aren't passed to subreports.
-- Output as JSON, Markdown and a Mermaid diagram, for RDL schemas from 2008 to 2016, shared datasets and data sources.
-- Example reports with golden output, and 27 tests on Python 3.11 and 3.13.
 
 [1.1.0]: https://github.com/amarmanthena/ssrs-rdl-mapper/releases/tag/v1.1.0
 [1.0.0]: https://github.com/amarmanthena/ssrs-rdl-mapper/releases/tag/v1.0.0
