@@ -264,6 +264,8 @@ class RenderTest(unittest.TestCase):
     def test_html_is_searchable_and_escaped(self):
         html = render.render_html(self.cat, "Catalog", [("Estate dashboard", "../estate/")])
         self.assertIn('id="q" type="search"', html)
+        # perf-trace's shared style positions .bar absolutely for its waterfall, so the controls can't use it
+        self.assertNotIn('class="bar"', html)
         self.assertEqual(html.count('class="card entry"'), 9)
         self.assertIn('data-status="retirement candidate"', html)
         self.assertIn('href="../estate/"', html)
